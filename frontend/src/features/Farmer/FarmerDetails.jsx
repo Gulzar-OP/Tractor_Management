@@ -40,6 +40,9 @@ import {
   Pencil,
   Home,
   Building2,
+  IndianRupee,
+  Smartphone,
+  Landmark,
 } from "lucide-react";
 
 import Badge from "../../components/UI/Badge";
@@ -465,9 +468,10 @@ function FarmerProfileForm({ farmer, farmerId, onSave, onCancel }) {
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           <fieldset
             disabled={saving}
-            className="grid min-h-0 flex-1 grid-cols-1 gap-5 overflow-y-auto px-6 py-6 sm:grid-cols-2 sm:px-8"
+            className="m-0 grid min-w-0 grid-cols-1 gap-5 border-0 px-6 py-6 sm:grid-cols-2 sm:px-8"
           >
             {FARMER_PROFILE_FIELDS.map(
               ({
@@ -539,6 +543,7 @@ function FarmerProfileForm({ farmer, farmerId, onSave, onCancel }) {
               }
             )}
           </fieldset>
+          </div>
 
           {/* Footer */}
           <div className="shrink-0 border-t border-stone-100 bg-stone-50/80 px-6 py-4 sm:px-8">
@@ -591,6 +596,549 @@ function FarmerProfileForm({ farmer, farmerId, onSave, onCancel }) {
   );
 }
 
+const PAY_METHODS = [
+  { id: "CASH", label: "Cash", icon: Banknote },
+  { id: "UPI", label: "UPI", icon: Smartphone },
+  { id: "CARD", label: "Card", icon: CreditCard },
+  { id: "BANK", label: "Bank", icon: Landmark },
+];
+
+const round2 = (v) => Math.round((Number(v) + Number.EPSILON) * 100) / 100;
+
+// Backend jaisa hi FIFO hisaab (preview ke liye): purana kaam pehle,
+// paisa khatam hone ke baad ka due maaf (agar waive on ho)
+function allocateDue(dueWorks, received, waive) {
+  let remaining = round2(received);
+  let waiveLeft = round2(waive);
+
+  return dueWorks.map((work) => {
+    const due = getWorkAmounts(work).due;
+    const applied = round2(Math.min(remaining, due));
+    const waived = round2(Math.min(waiveLeft, round2(due - applied)));
+
+    remaining = round2(remaining - applied);
+    waiveLeft = round2(waiveLeft - waived);
+
+    return {
+      work,
+      due,
+      applied,
+      waived,
+      left: round2(due - applied - waived),
+    };
+  });
+}
+
+function StepBtn({ onClick, disabled, children }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className="h-10 shrink-0 rounded-xl bg-white px-3 text-xs font-extrabold text-emerald-700 ring-1 ring-emerald-200 transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-40"
+    >
+      {children}
+    </button>
+  );
+}
+
+function PayAllDialog({ farmer, dueWorks, onClose, onDone }) {
+  const totalDue = useMemo(
+    () => round2(dueWorks.reduce((sum, w) => sum + getWorkAmounts(w).due, 0)),
+    [dueWorks]
+  );
+
+  const [amount, setAmount] = useState(String(totalDue));
+  const [method, setMethod] = useState("CASH");
+  const [note, setNote] = useState("");
+  const [waiveOn, setWaiveOn] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  const numericAmount = amount === "" ? 0 : Number(amount);
+  const tooMuch = Number.isFinite(numericAmount) && numericAmount > totalDue + 0.001;
+  const valid = Number.isFinite(numericAmount) && numericAmount > 0 && !tooMuch;
+
+  const currentWaive =
+    valid && numericAmount < totalDue ? round2(totalDue - numericAmount) : 0;
+  const settling = waiveOn && currentWaive > 0;
+  // Farmer se kam se kam 1 paisa lena hai
+  const maxWaive = Math.max(round2(totalDue - 0.01), 0);
+  const stillDue = valid ? round2(totalDue - numericAmount - (settling ? currentWaive : 0)) : totalDue;
+
+  const rows = useMemo(
+    () => (valid ? allocateDue(dueWorks, numericAmount, settling ? currentWaive : 0) : []),
+    [dueWorks, valid, numericAmount, settling, currentWaive]
+  );
+
+  const setWaive = (value) => {
+    const w = Math.min(Math.max(Math.floor(Number(value) || 0), 0), Math.floor(maxWaive));
+    setError("");
+    setAmount(String(round2(totalDue - w)));
+  };
+
+  const adjustWaive = (delta) => setWaive(currentWaive + delta);
+
+  const roundOffTo = (n) => {
+    const target = Math.floor(totalDue / n) * n;
+    if (target <= 0 || target >= totalDue) return;
+    setAmount(String(target));
+  };
+
+  const toggleWaive = () => {
+    setError("");
+    setWaiveOn((v) => !v);
+  };
+
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      if (event.key === "Escape" && !saving) onClose();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [saving, onClose]);
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    if (saving) return;
+
+    if (!valid) {
+      setError(
+        tooMuch
+          ? `Amount cannot be more than the total due (${formatCurrency(totalDue)}).`
+          : "Enter a valid amount."
+      );
+      return;
+    }
+
+    setError("");
+    setSaving(true);
+
+    try {
+      const res = await axios.post(
+        `${API}/payment/farmer-due`,
+        {
+          farmerID: farmer._id,
+          amount: numericAmount,
+          paymentMethod: method,
+          note: note.trim(),
+          waiveRemaining: settling,
+        },
+        { withCredentials: true }
+      );
+
+      if (!res.data?.success) {
+        setError(res.data?.message || "Payment failed.");
+        return;
+      }
+
+      onDone(res.data?.message || "Payment recorded");
+    } catch (err) {
+      setError(err.response?.data?.message || "Could not record the payment.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[100] flex items-end justify-center bg-slate-900/60 p-0 backdrop-blur-sm sm:items-center sm:p-6"
+      style={{ animation: "fd-fade 0.18s ease-out" }}
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget && !saving) onClose();
+      }}
+    >
+      <style>{`
+        @keyframes fd-fade { from { opacity: 0 } to { opacity: 1 } }
+        @keyframes fd-pop {
+          from { opacity: 0; transform: translateY(16px) scale(0.98) }
+          to { opacity: 1; transform: translateY(0) scale(1) }
+        }
+      `}</style>
+
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="pay-all-heading"
+        className="flex max-h-[94vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[2rem] bg-white shadow-2xl shadow-black/30 sm:max-h-[90vh] sm:rounded-[2rem]"
+        style={{ animation: "fd-pop 0.22s ease-out" }}
+      >
+        {/* Header */}
+        <div className="relative shrink-0 overflow-hidden bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-700 px-6 py-5 text-white sm:px-8 sm:py-6">
+          <div className="pointer-events-none absolute -right-12 -top-16 h-44 w-44 rounded-full border-[28px] border-white/5" />
+
+          <div className="relative flex items-center gap-4">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white text-emerald-800 shadow-xl shadow-black/20">
+              <Wallet size={26} />
+            </div>
+
+            <div className="min-w-0 flex-1">
+              <h2 id="pay-all-heading" className="text-xl font-extrabold tracking-tight">
+                Pay all dues
+              </h2>
+              <p className="mt-0.5 truncate text-sm text-emerald-100/80">
+                {farmer.name} • {dueWorks.length} work{dueWorks.length === 1 ? "" : "s"} pending
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={saving}
+              aria-label="Close"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white ring-1 ring-white/20 transition hover:bg-white/20 disabled:opacity-50"
+            >
+              <X size={18} />
+            </button>
+          </div>
+        </div>
+
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <fieldset disabled={saving} className="m-0 min-w-0 space-y-5 border-0 px-6 py-6 sm:px-8">
+            {/* Total due */}
+            <div className="rounded-2xl bg-rose-50 p-4 ring-1 ring-rose-100">
+              <p className="text-xs font-bold uppercase tracking-wide text-rose-600">
+                Total due (all works)
+              </p>
+              <p className="mt-1 text-3xl font-extrabold tabular-nums text-rose-700">
+                {formatCurrency(totalDue)}
+              </p>
+            </div>
+
+            {/* Works list with live preview */}
+            <div>
+              <span className="mb-2 block text-xs font-bold uppercase tracking-wide text-stone-400">
+                Works (purana pehle)
+              </span>
+
+              <ul className="max-h-56 divide-y divide-stone-100 overflow-y-auto rounded-2xl ring-1 ring-stone-200">
+                {dueWorks.map((work, i) => {
+                  const row = rows[i];
+                  const due = getWorkAmounts(work).due;
+
+                  return (
+                    <li key={work._id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
+                      <div className="min-w-0">
+                        <p className="truncate font-bold text-stone-800">
+                          {work.fieldName || "Field not specified"}
+                        </p>
+                        <p className="truncate text-xs text-stone-400">
+                          {work.workType || work.type || "Work"} • {formatDate(work.date)}
+                        </p>
+                      </div>
+
+                      <div className="shrink-0 text-right">
+                        <p className="font-bold tabular-nums text-stone-800">{formatCurrency(due)}</p>
+                        {row && (
+                          <p className="text-[11px] font-semibold">
+                            {row.applied > 0 && (
+                              <span className="text-emerald-600">Pay {formatCurrency(row.applied)}</span>
+                            )}
+                            {row.waived > 0 && (
+                              <span className="ml-1.5 text-amber-600">Maaf {formatCurrency(row.waived)}</span>
+                            )}
+                            {row.left > 0 && (
+                              <span className="ml-1.5 text-rose-600">Due {formatCurrency(row.left)}</span>
+                            )}
+                          </p>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+
+            {/* Amount */}
+            <div>
+              <label htmlFor="pay-all-amount" className="mb-2 block text-xs font-bold uppercase tracking-wide text-stone-400">
+                Amount received
+              </label>
+              <div className="relative">
+                <IndianRupee
+                  size={18}
+                  className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-stone-400"
+                />
+                <input
+                  id="pay-all-amount"
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  inputMode="decimal"
+                  value={amount}
+                  onChange={(e) => {
+                    setError("");
+                    setAmount(e.target.value);
+                  }}
+                  onWheel={(e) => e.currentTarget.blur()}
+                  placeholder="0.00"
+                  className={`${modalInputCls} py-4 text-xl font-extrabold tabular-nums`}
+                />
+              </div>
+
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => setAmount(String(totalDue))}
+                  className="rounded-full bg-emerald-50 px-3.5 py-1.5 text-xs font-bold text-emerald-700 transition hover:bg-emerald-100"
+                >
+                  Pay full due
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAmount(String(Math.ceil(totalDue / 2)))}
+                  className="rounded-full bg-stone-100 px-3.5 py-1.5 text-xs font-bold text-stone-600 transition hover:bg-stone-200"
+                >
+                  Pay half
+                </button>
+              </div>
+
+              {tooMuch && (
+                <p className="mt-2 text-xs font-medium text-rose-600">
+                  Amount total due ({formatCurrency(totalDue)}) se zyada nahi ho sakta. Extra ke liye Farmer Advance use karo.
+                </p>
+              )}
+            </div>
+
+            {/* Waive */}
+            <div className="rounded-2xl bg-emerald-50 p-4 ring-1 ring-emerald-200">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-sm font-extrabold text-emerald-900">Baaki maaf karo (settle)</p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-emerald-700">
+                    Kam paisa lekar saare khet settle karo. Maaf rakam last ke khet se kategi,
+                    due me nahi dikhegi.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={waiveOn}
+                  aria-label="Baaki maaf karo"
+                  onClick={toggleWaive}
+                  className={`relative h-6 w-11 shrink-0 rounded-full transition ${
+                    waiveOn ? "bg-emerald-600" : "bg-stone-300"
+                  }`}
+                >
+                  <span
+                    className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${
+                      waiveOn ? "left-[1.35rem]" : "left-0.5"
+                    }`}
+                  />
+                </button>
+              </div>
+
+              {waiveOn && (
+                <div className="mt-4 space-y-3">
+                  <div>
+                    <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-emerald-800/70">
+                      Maaf ki rakam
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <StepBtn onClick={() => adjustWaive(-10)} disabled={currentWaive <= 0}>−10</StepBtn>
+                      <StepBtn onClick={() => adjustWaive(-1)} disabled={currentWaive <= 0}>−1</StepBtn>
+                      <div className="relative min-w-0 flex-1">
+                        <IndianRupee
+                          size={15}
+                          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-emerald-700/60"
+                        />
+                        <input
+                          type="number"
+                          min="0"
+                          step="1"
+                          inputMode="numeric"
+                          aria-label="Waive amount"
+                          value={currentWaive > 0 ? String(currentWaive) : ""}
+                          onChange={(e) => setWaive(e.target.value)}
+                          onWheel={(e) => e.currentTarget.blur()}
+                          placeholder="0"
+                          className="w-full rounded-xl border border-emerald-200 bg-white py-2.5 pl-8 pr-2 text-center text-base font-extrabold tabular-nums text-emerald-900 outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100"
+                        />
+                      </div>
+                      <StepBtn onClick={() => adjustWaive(1)} disabled={currentWaive + 1 > maxWaive}>+1</StepBtn>
+                      <StepBtn onClick={() => adjustWaive(10)} disabled={currentWaive + 1 > maxWaive}>+10</StepBtn>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {[10, 20, 50, 100].map((v) => (
+                      <button
+                        key={v}
+                        type="button"
+                        disabled={v > maxWaive}
+                        onClick={() => setWaive(v)}
+                        className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                          currentWaive === v
+                            ? "bg-emerald-600 text-white"
+                            : "bg-white text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-100"
+                        }`}
+                      >
+                        ₹{v} maaf
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      disabled={currentWaive === 0}
+                      onClick={() => setAmount(String(totalDue))}
+                      className="rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-rose-600 ring-1 ring-rose-200 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      Reset
+                    </button>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wide text-emerald-800/70">
+                      Round off
+                    </span>
+                    {[10, 50, 100].map((n) => {
+                      const target = Math.floor(totalDue / n) * n;
+                      const disabled = target <= 0 || target >= totalDue;
+                      return (
+                        <button
+                          key={n}
+                          type="button"
+                          disabled={disabled}
+                          onClick={() => roundOffTo(n)}
+                          className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                            !disabled && valid && numericAmount === target
+                              ? "bg-emerald-600 text-white"
+                              : "bg-white text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-100"
+                          }`}
+                        >
+                          {disabled ? `₹${n}` : formatCurrency(target)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Method */}
+            <div>
+              <span className="mb-2 block text-xs font-bold uppercase tracking-wide text-stone-400">
+                Payment method
+              </span>
+              <div className="grid grid-cols-4 gap-2">
+                {PAY_METHODS.map(({ id, label, icon: Icon }) => {
+                  const active = method === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setMethod(id)}
+                      aria-pressed={active}
+                      className={`flex flex-col items-center gap-1.5 rounded-2xl py-3 text-xs font-bold transition ${
+                        active
+                          ? "bg-emerald-600 text-white shadow-lg shadow-emerald-600/25"
+                          : "bg-stone-50 text-stone-500 ring-1 ring-stone-200 hover:bg-stone-100"
+                      }`}
+                    >
+                      <Icon size={18} />
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Note */}
+            <div>
+              <label htmlFor="pay-all-note" className="mb-2 block text-xs font-bold uppercase tracking-wide text-stone-400">
+                Notes (optional)
+              </label>
+              <div className="relative">
+                <FileText size={17} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-stone-400" />
+                <input
+                  id="pay-all-note"
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  placeholder="e.g. Received through UPI"
+                  className={modalInputCls}
+                />
+              </div>
+            </div>
+
+            {/* Summary */}
+            <div className="space-y-2 rounded-2xl bg-stone-50 p-4 text-sm ring-1 ring-stone-100">
+              <div className="flex items-center justify-between">
+                <span className="text-stone-500">Total due</span>
+                <span className="font-bold tabular-nums text-stone-800">{formatCurrency(totalDue)}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-stone-500">Received</span>
+                <span className="font-bold tabular-nums text-emerald-700">{formatCurrency(valid ? numericAmount : 0)}</span>
+              </div>
+              {settling && (
+                <div className="flex items-center justify-between">
+                  <span className="text-stone-500">Baaki maaf (waived)</span>
+                  <span className="font-bold tabular-nums text-amber-700">{formatCurrency(currentWaive)}</span>
+                </div>
+              )}
+              <div className="flex items-center justify-between border-t border-stone-200 pt-2">
+                <span className="text-stone-500">Remaining due</span>
+                <span className={`text-base font-extrabold tabular-nums ${stillDue > 0 ? "text-rose-600" : "text-emerald-600"}`}>
+                  {formatCurrency(stillDue)}
+                </span>
+              </div>
+            </div>
+          </fieldset>
+          </div>
+
+          {/* Footer */}
+          <div className="shrink-0 border-t border-stone-100 bg-stone-50/80 px-6 py-4 sm:px-8">
+            {error && (
+              <p
+                role="alert"
+                className="mb-3 flex items-start gap-2 rounded-2xl bg-rose-50 p-3 text-sm font-medium text-rose-700 ring-1 ring-rose-200"
+              >
+                <AlertCircle size={16} className="mt-0.5 shrink-0" />
+                {error}
+              </p>
+            )}
+
+            <div className="flex gap-3">
+              <button
+                type="button"
+                disabled={saving}
+                onClick={onClose}
+                className="rounded-2xl bg-white px-5 py-3 text-sm font-bold text-stone-600 ring-1 ring-stone-200 transition hover:bg-stone-100 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="submit"
+                disabled={saving || !valid}
+                className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-6 py-3 text-sm font-extrabold text-white shadow-lg shadow-emerald-600/25 transition hover:bg-emerald-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
+              >
+                {saving ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
+                {saving
+                  ? "Saving..."
+                  : settling
+                    ? `Settle ${formatCurrency(numericAmount)} (${formatCurrency(currentWaive)} maaf)`
+                    : valid
+                      ? `Pay ${formatCurrency(numericAmount)}`
+                      : "Pay"}
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>,
+    document.body
+  );
+}
+
 export default function FarmerDetails() {
   const { farmerId } = useParams();
   const navigate = useNavigate();
@@ -615,6 +1163,9 @@ export default function FarmerDetails() {
     data: null,
   });
   const [restoring, setRestoring] = useState(false);
+
+  // "Pay all dues" dialog
+  const [payAllOpen, setPayAllOpen] = useState(false);
 
   // Advance: kitna diya / kitna use hua / kitna bacha
   const [advanceHistory, setAdvanceHistory] = useState(null);
@@ -876,6 +1427,22 @@ export default function FarmerDetails() {
       )
     );
   }, [filteredWorks]);
+
+  // Saare due works (STOPPED), purana pehle. Backend bhi yahi works leta hai.
+  const dueWorks = useMemo(
+    () =>
+      works
+        .filter((w) => w?.status === "STOPPED" && getWorkAmounts(w).due > 0)
+        .sort(
+          (a, b) =>
+            (getDateTimestamp(a?.date) || 0) - (getDateTimestamp(b?.date) || 0)
+        ),
+    [works]
+  );
+
+  const payableDue = round2(
+    dueWorks.reduce((sum, w) => sum + getWorkAmounts(w).due, 0)
+  );
 
   /* ---------- Ledger check / repair + restore ---------- */
 
@@ -1287,6 +1854,17 @@ export default function FarmerDetails() {
                     <Send size={16} />
                   )}
                   {pdfBusy === "send" ? "Preparing..." : "Send to farmer"}
+                </button>
+              )}
+
+              {payableDue > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setPayAllOpen(true)}
+                  className="inline-flex items-center justify-center gap-2 rounded-2xl bg-amber-400 px-5 py-3 text-sm font-extrabold text-amber-950 shadow-xl shadow-black/20 transition hover:bg-amber-300 active:scale-[0.98]"
+                >
+                  <Wallet size={17} />
+                  Pay all dues
                 </button>
               )}
 
@@ -1865,6 +2443,17 @@ export default function FarmerDetails() {
                   Settle Due Amount
                 </button>
               )}
+
+              {payableDue > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setPayAllOpen(true)}
+                  className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-amber-50 px-4 py-3 text-sm font-bold text-amber-800 ring-1 ring-amber-200 transition hover:bg-amber-100"
+                >
+                  <Wallet size={16} />
+                  Pay all {dueWorks.length} works at once
+                </button>
+              )}
             </div>
 
             {/* ADVANCE BALANCE */}
@@ -2017,6 +2606,22 @@ export default function FarmerDetails() {
           </aside>
         </div>
       </div>
+
+      {/* PAY ALL DUES DIALOG */}
+
+      {payAllOpen && dueWorks.length > 0 && (
+        <PayAllDialog
+          farmer={farmer}
+          dueWorks={dueWorks}
+          onClose={() => setPayAllOpen(false)}
+          onDone={(message) => {
+            toast.success(message);
+            setPayAllOpen(false);
+            fetchDetails();
+            fetchAdvanceHistory();
+          }}
+        />
+      )}
 
       {/* LEDGER CHECK / REPAIR MODAL */}
 

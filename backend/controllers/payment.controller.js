@@ -615,6 +615,235 @@ export const settleWorkDue = async (req, res) => {
 
 
 // =====================================================
+// PAY FARMER'S WHOLE DUE (saare khet ka paisa ek saath)
+// =====================================================
+
+/**
+ * Farmer ke saare STOPPED works ka due ek hi baar me chukao.
+ * Paisa purane kaam se naye kaam ki taraf (FIFO) lagta hai.
+ *
+ * Example: 3 khet ka due 230 + 300 + 130 = 660.
+ *   amount 660                       -> teeno poore paid.
+ *   amount 600, waiveRemaining=true  -> 230 + 300 + 70 paid, last khet ka 60 maaf.
+ *   amount 600, waiveRemaining=false -> 230 + 300 + 70 paid, last khet ka 60 due rahega.
+ *
+ * POST /api/payment/farmer-due   (owner + driver)
+ * body: { farmerID, amount, paymentMethod, note, waiveRemaining }
+ *
+ * Maaf ki rakam work.totalAmount se ghat jati hai (work.discountAmount me record).
+ * Jis work par paisa laga uski Payment me waivedAmount likha jata hai, isliye us
+ * payment ko delete karne par maaf rakam wapas jud jati hai.
+ */
+export const payFarmerDue = async (req, res) => {
+  const session = await mongoose.startSession();
+
+  try {
+    const owner = getOwner(req);
+    const { farmerID, amount, paymentMethod, note } = req.body;
+
+    const waiveRemaining =
+      req.body.waiveRemaining === true ||
+      req.body.waiveRemaining === "true";
+
+    if (!owner) {
+      throw httpError("Unauthorized", 401);
+    }
+
+    if (!farmerID || !isValidId(farmerID)) {
+      throw httpError("Valid farmer ID is required.", 400);
+    }
+
+    const receivedAmount = round2(amount);
+
+    if (!Number.isFinite(receivedAmount) || receivedAmount <= 0) {
+      throw httpError("Amount must be greater than zero.", 400);
+    }
+
+    const method = String(paymentMethod || "").toUpperCase();
+
+    if (!["CASH", "UPI", "CARD", "BANK"].includes(method)) {
+      throw httpError("Valid payment method is required.", 400);
+    }
+
+    let responseData;
+
+    await session.withTransaction(async () => {
+      const farmer = await Farmer.findOne({
+        _id: farmerID,
+        owner,
+      }).session(session);
+
+      if (!farmer) {
+        throw httpError("Farmer not found.", 404);
+      }
+
+      // Purana kaam pehle
+      const dueWorks = await WorkLog.find({
+        owner,
+        farmer: farmer._id,
+        status: "STOPPED",
+        dueAmount: { $gt: 0 },
+      })
+        .sort({ date: 1, _id: 1 })
+        .session(session);
+
+      const dueOf = (work) =>
+        Math.max(
+          0,
+          round2(
+            Number(work.totalAmount || 0) -
+              Number(work.paidAmount || 0)
+          )
+        );
+
+      const totalDue = round2(
+        dueWorks.reduce((sum, work) => sum + dueOf(work), 0)
+      );
+
+      if (totalDue <= 0) {
+        throw httpError("This farmer has no due to pay.", 400);
+      }
+
+      if (receivedAmount > totalDue + 0.001) {
+        throw httpError(
+          `Amount (₹${receivedAmount}) is more than the total due (₹${totalDue}). Use Farmer Advance for the extra.`,
+          400
+        );
+      }
+
+      const waivedTotal = waiveRemaining
+        ? round2(Math.max(0, totalDue - receivedAmount))
+        : 0;
+
+      let remaining = receivedAmount;
+      let waiveLeft = waivedTotal;
+
+      const allocations = [];
+
+      for (const work of dueWorks) {
+        if (remaining <= 0 && waiveLeft <= 0) break;
+
+        const due = dueOf(work);
+
+        const applied = round2(Math.min(remaining, due));
+        const workWaive = round2(
+          Math.min(waiveLeft, round2(due - applied))
+        );
+
+        if (applied <= 0 && workWaive <= 0) continue;
+
+        work.paidAmount = round2(
+          Number(work.paidAmount || 0) + applied
+        );
+
+        if (workWaive > 0) {
+          work.totalAmount = round2(
+            Number(work.totalAmount || 0) - workWaive
+          );
+          work.discountAmount = round2(
+            Number(work.discountAmount || 0) + workWaive
+          );
+        }
+
+        work.dueAmount = Math.max(
+          0,
+          round2(work.totalAmount - work.paidAmount)
+        );
+
+        work.paymentStatus = getPaymentStatus(
+          work.paidAmount,
+          work.dueAmount
+        );
+
+        await work.save({ session });
+
+        let paymentId = null;
+
+        if (applied > 0) {
+          const [payment] = await Payment.create(
+            [
+              {
+                owner,
+                driverID: req.user?.userId || null,
+                farmerID: farmer._id,
+                workId: work._id,
+                paymentType: "WORK_PAYMENT",
+                amount: applied,
+                appliedAmount: applied,
+                advanceAmount: 0,
+                waivedAmount: workWaive,
+                paymentMethod: method,
+                status: "SUCCESS",
+                transactionId: `FARMER-${Date.now()}-${Math.random()
+                  .toString(36)
+                  .slice(2, 8)
+                  .toUpperCase()}`,
+                note: note
+                  ? `${note} (paid with all dues)`
+                  : "Paid with all dues",
+                dueAmount: work.dueAmount,
+                paymentDate: new Date(),
+              },
+            ],
+            { session }
+          );
+
+          paymentId = payment._id;
+        }
+
+        allocations.push({
+          workId: work._id,
+          paymentId,
+          applied,
+          waived: workWaive,
+          remainingDue: work.dueAmount,
+        });
+
+        remaining = round2(remaining - applied);
+        waiveLeft = round2(waiveLeft - workWaive);
+      }
+
+      const summary = await syncFarmerSummary(
+        farmer._id,
+        owner,
+        session
+      );
+
+      responseData = {
+        received: receivedAmount,
+        waived: waivedTotal,
+        totalDueBefore: totalDue,
+        remainingDue: round2(totalDue - receivedAmount - waivedTotal),
+        allocations,
+        summary,
+      };
+    });
+
+    const message =
+      responseData.waived > 0
+        ? `₹${responseData.received} received, ₹${responseData.waived} waived. All dues settled.`
+        : responseData.remainingDue > 0
+          ? `₹${responseData.received} received. ₹${responseData.remainingDue} still due.`
+          : `₹${responseData.received} received. All dues cleared.`;
+
+    return res.status(200).json({
+      success: true,
+      message,
+      ...responseData,
+    });
+  } catch (error) {
+    return handleError(
+      res,
+      error,
+      "Failed to pay farmer due."
+    );
+  } finally {
+    await session.endSession();
+  }
+};
+
+
+// =====================================================
 // DELETE PAYMENT
 // =====================================================
 
