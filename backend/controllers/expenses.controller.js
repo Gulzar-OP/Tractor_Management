@@ -67,6 +67,72 @@ export const getExpenseById = async (req, res) => {
   }
 };
 
+// PUT/PATCH /api/expenses/:id
+export const updateExpense = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ success: false, message: "Invalid expense id" });
+    }
+
+    const { type, amount, date, notes } = req.body;
+    const update = {};
+
+    if (type !== undefined) {
+      if (!String(type).trim()) {
+        return res.status(400).json({ success: false, message: "Type cannot be empty" });
+      }
+      update.type = String(type).trim();
+    }
+
+    if (amount !== undefined) {
+      const value = Number(amount);
+
+      if (!Number.isFinite(value) || value <= 0) {
+        return res.status(400).json({ success: false, message: "A valid amount is required" });
+      }
+      update.amount = value;
+    }
+
+    if (date !== undefined && date !== "") {
+      const d = new Date(date);
+
+      if (Number.isNaN(d.getTime())) {
+        return res.status(400).json({ success: false, message: "Invalid date" });
+      }
+      update.date = d;
+    }
+
+    if (notes !== undefined) {
+      update.notes = notes;
+    }
+
+    if (Object.keys(update).length === 0) {
+      return res.status(400).json({ success: false, message: "Nothing to update" });
+    }
+
+    const expense = await Expense.findOneAndUpdate(
+      { _id: id, owner: req.ownerId },
+      { $set: update },
+      { new: true, runValidators: true }
+    );
+
+    if (!expense) {
+      return res.status(404).json({ success: false, message: "Expense not found" });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Expense updated successfully",
+      expense,
+    });
+  } catch (err) {
+    console.error("updateExpense error:", err);
+    return res.status(500).json({ success: false, message: "Server error" });
+  }
+};
+
 // DELETE /api/expenses/:id
 export const deleteExpense = async (req, res) => {
   try {

@@ -100,6 +100,15 @@ const workSchema = new mongoose.Schema(
       default: 0,
     },
 
+    // Owner ne settlement me jitna baaki maaf kiya (audit ke liye).
+    // totalAmount isse ghata diya jata hai, isliye total - paid = due wale
+    // saare formulas waise hi sahi rehte hain.
+    discountAmount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+
     paymentStatus: {
       type: String,
       enum: ["paid", "partial", "due", "advanced"],

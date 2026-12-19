@@ -78,6 +78,17 @@ const paymentSchema = new mongoose.Schema(
       type: Number,
       default: 0,
     },
+    discountAmount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    // Is payment ke saath owner ne jitna baaki maaf kiya (settlement)
+    waivedAmount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
 
     paymentDate: {
       type: Date,

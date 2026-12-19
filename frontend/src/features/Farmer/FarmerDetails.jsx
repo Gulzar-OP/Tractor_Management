@@ -2,8 +2,10 @@ import React, {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
 import axios from "axios";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-hot-toast";
@@ -35,6 +37,9 @@ import {
   FileDown,
   Send,
   Share2,
+  Pencil,
+  Home,
+  Building2,
 } from "lucide-react";
 
 import Badge from "../../components/UI/Badge";
@@ -266,6 +271,326 @@ function SideRow({ icon: Icon, children }) {
 
 /* ---------- Page ---------- */
 
+const FARMER_PROFILE_FIELDS = [
+  {
+    name: "name",
+    label: "Farmer name",
+    required: true,
+    icon: User,
+    placeholder: "e.g. Ramesh Kumar",
+    full: true,
+  },
+  {
+    name: "fatherName",
+    label: "Father’s name",
+    icon: User,
+    placeholder: "Father’s name",
+  },
+  {
+    name: "phone",
+    label: "Phone",
+    type: "tel",
+    inputMode: "tel",
+    icon: Phone,
+    placeholder: "Mobile number",
+  },
+  { name: "village", label: "Village", icon: Home, placeholder: "Village" },
+  {
+    name: "district",
+    label: "District",
+    icon: Building2,
+    placeholder: "District",
+  },
+  {
+    name: "notes",
+    label: "Notes",
+    multiline: true,
+    icon: FileText,
+    placeholder: "Anything worth remembering about this farmer...",
+    full: true,
+  },
+];
+
+const modalInputCls =
+  "block w-full rounded-2xl border border-stone-200 bg-stone-50 py-3 pl-11 pr-4 text-sm font-semibold text-stone-800 outline-none transition placeholder:font-normal placeholder:text-stone-400 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-100 disabled:opacity-60";
+
+function FarmerProfileForm({ farmer, farmerId, onSave, onCancel }) {
+  const [values, setValues] = useState(() =>
+    Object.fromEntries(
+      FARMER_PROFILE_FIELDS.map(({ name }) => [name, farmer[name] ?? ""])
+    )
+  );
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  const firstFieldRef = useRef(null);
+
+  // Sirf wahi fields jo badli hain
+  const changes = useMemo(() => {
+    const diff = {};
+    for (const { name } of FARMER_PROFILE_FIELDS) {
+      const value = String(values[name]).trim();
+      if (value !== String(farmer[name] ?? "").trim()) {
+        diff[name] = value;
+      }
+    }
+    return diff;
+  }, [values, farmer]);
+
+  const changedCount = Object.keys(changes).length;
+
+  const initials =
+    String(farmer.name || "")
+      .split(" ")
+      .filter(Boolean)
+      .map((word) => word[0])
+      .join("")
+      .slice(0, 2)
+      .toUpperCase() || "?";
+
+  // Dialog khulte hi pehla field focus (sirf ek baar)
+  useEffect(() => {
+    firstFieldRef.current?.focus();
+  }, []);
+
+  // Background scroll lock
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, []);
+
+  // Esc se band (save chal raha ho to nahi)
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      if (event.key === "Escape" && !saving) onCancel();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [saving, onCancel]);
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    if (saving) return;
+
+    if (!String(values.name).trim()) {
+      setError("Farmer name is required.");
+      firstFieldRef.current?.focus();
+      return;
+    }
+    if (!changedCount) {
+      onCancel();
+      return;
+    }
+
+    setError("");
+    setSaving(true);
+    try {
+      const { data } = await axios.put(
+        `${API}/farmer/update/${farmerId}`,
+        changes,
+        { withCredentials: true }
+      );
+      if (!data?.success || data.farmer?._id !== farmer._id) {
+        throw new Error("Unexpected farmer returned by the server");
+      }
+      const savedFields = Object.fromEntries(
+        Object.keys(changes).map((name) => [name, data.farmer[name] ?? ""])
+      );
+      onSave(data.farmer._id, savedFields);
+    } catch (error) {
+      setError(error.response?.data?.message || "Could not update farmer details.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[100] flex items-end justify-center bg-slate-900/60 p-0 backdrop-blur-sm sm:items-center sm:p-6"
+      style={{ animation: "fd-fade 0.18s ease-out" }}
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget && !saving) onCancel();
+      }}
+    >
+      <style>{`
+        @keyframes fd-fade { from { opacity: 0 } to { opacity: 1 } }
+        @keyframes fd-pop {
+          from { opacity: 0; transform: translateY(16px) scale(0.98) }
+          to { opacity: 1; transform: translateY(0) scale(1) }
+        }
+      `}</style>
+
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="farmer-profile-heading"
+        className="flex max-h-[94vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[2rem] bg-white shadow-2xl shadow-black/30 sm:max-h-[90vh] sm:rounded-[2rem]"
+        style={{ animation: "fd-pop 0.22s ease-out" }}
+      >
+        {/* Header */}
+        <div className="relative shrink-0 overflow-hidden bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-700 px-6 py-5 text-white sm:px-8 sm:py-6">
+          <div className="pointer-events-none absolute -right-12 -top-16 h-44 w-44 rounded-full border-[28px] border-white/5" />
+
+          <div className="relative flex items-center gap-4">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white text-lg font-extrabold text-emerald-800 shadow-xl shadow-black/20">
+              {initials}
+            </div>
+
+            <div className="min-w-0 flex-1">
+              <h2
+                id="farmer-profile-heading"
+                className="text-xl font-extrabold tracking-tight"
+              >
+                Edit farmer details
+              </h2>
+              <p className="mt-0.5 truncate text-sm text-emerald-100/80">
+                {farmer.name || "Unnamed farmer"}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={onCancel}
+              disabled={saving}
+              aria-label="Close"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white ring-1 ring-white/20 transition hover:bg-white/20 disabled:opacity-50"
+            >
+              <X size={18} />
+            </button>
+          </div>
+        </div>
+
+        {/* Form */}
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+          <fieldset
+            disabled={saving}
+            className="grid min-h-0 flex-1 grid-cols-1 gap-5 overflow-y-auto px-6 py-6 sm:grid-cols-2 sm:px-8"
+          >
+            {FARMER_PROFILE_FIELDS.map(
+              ({
+                name,
+                label,
+                required,
+                type,
+                inputMode,
+                multiline,
+                icon: Icon,
+                placeholder,
+                full,
+              }, index) => {
+                const props = {
+                  id: `farmer-${name}`,
+                  name,
+                  required,
+                  placeholder,
+                  value: values[name],
+                  onChange: (event) => {
+                    setError("");
+                    setValues((current) => ({
+                      ...current,
+                      [name]: event.target.value,
+                    }));
+                  },
+                  className: modalInputCls,
+                };
+
+                const edited = name in changes;
+
+                return (
+                  <div key={name} className={full ? "sm:col-span-2" : ""}>
+                    <label
+                      htmlFor={props.id}
+                      className="mb-2 flex items-center justify-between text-xs font-bold uppercase tracking-wide text-stone-400"
+                    >
+                      <span>
+                        {label}
+                        {required && <span className="ml-0.5 text-rose-500">*</span>}
+                      </span>
+                      {edited && (
+                        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold normal-case tracking-normal text-amber-700">
+                          Edited
+                        </span>
+                      )}
+                    </label>
+
+                    <div className="relative">
+                      <Icon
+                        size={17}
+                        className={`pointer-events-none absolute left-4 text-stone-400 ${
+                          multiline ? "top-3.5" : "top-1/2 -translate-y-1/2"
+                        }`}
+                      />
+                      {multiline ? (
+                        <textarea {...props} rows={3} className={`${modalInputCls} resize-none`} />
+                      ) : (
+                        <input
+                          {...props}
+                          ref={index === 0 ? firstFieldRef : undefined}
+                          type={type || "text"}
+                          inputMode={inputMode}
+                        />
+                      )}
+                    </div>
+                  </div>
+                );
+              }
+            )}
+          </fieldset>
+
+          {/* Footer */}
+          <div className="shrink-0 border-t border-stone-100 bg-stone-50/80 px-6 py-4 sm:px-8">
+            {error && (
+              <p
+                role="alert"
+                className="mb-3 flex items-start gap-2 rounded-2xl bg-rose-50 p-3 text-sm font-medium text-rose-700 ring-1 ring-rose-200"
+              >
+                <AlertCircle size={16} className="mt-0.5 shrink-0" />
+                {error}
+              </p>
+            )}
+
+            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-xs text-stone-400">
+                {changedCount > 0
+                  ? `${changedCount} change${changedCount === 1 ? "" : "s"} not saved yet`
+                  : "No changes yet"}
+              </p>
+
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={onCancel}
+                  className="flex-1 rounded-2xl bg-white px-5 py-3 text-sm font-bold text-stone-600 ring-1 ring-stone-200 transition hover:bg-stone-100 disabled:opacity-50 sm:flex-none"
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="submit"
+                  disabled={saving || changedCount === 0}
+                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-6 py-3 text-sm font-extrabold text-white shadow-lg shadow-emerald-600/25 transition hover:bg-emerald-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none sm:flex-none"
+                >
+                  {saving ? (
+                    <Loader2 size={16} className="animate-spin" />
+                  ) : (
+                    <CheckCircle2 size={16} />
+                  )}
+                  {saving ? "Saving..." : "Save changes"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>,
+    document.body
+  );
+}
+
 export default function FarmerDetails() {
   const { farmerId } = useParams();
   const navigate = useNavigate();
@@ -274,6 +599,7 @@ export default function FarmerDetails() {
   const isOwner = user?.role === "owner";
 
   const [farmer, setFarmer] = useState(null);
+  const [editingFarmerId, setEditingFarmerId] = useState(null);
   const [loading, setLoading] = useState(true);
 
   const [filters, setFilters] = useState({
@@ -347,6 +673,7 @@ export default function FarmerDetails() {
   );
 
   useEffect(() => {
+    setEditingFarmerId(null);
     const controller = new AbortController();
 
     fetchDetails(controller.signal);
@@ -847,6 +1174,9 @@ export default function FarmerDetails() {
     );
   }
 
+  const canEditProfile = isOwner && farmer._id === farmerId;
+  const isEditingProfile = canEditProfile && editingFarmerId === farmerId;
+
   /* ---------- Main ---------- */
 
   return (
@@ -902,6 +1232,17 @@ export default function FarmerDetails() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              {canEditProfile && !isEditingProfile && (
+                <button
+                  type="button"
+                  onClick={() => setEditingFarmerId(farmerId)}
+                  className="inline-flex items-center gap-2 rounded-2xl bg-white/10 px-4 py-3 text-sm font-bold text-white ring-1 ring-white/25 transition hover:bg-white/20"
+                >
+                  <Pencil size={16} />
+                  Edit details
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={downloadStatement}
@@ -964,6 +1305,22 @@ export default function FarmerDetails() {
       </section>
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        {isEditingProfile && (
+          <FarmerProfileForm
+            key={farmerId}
+            farmer={farmer}
+            farmerId={farmerId}
+            onCancel={() => setEditingFarmerId(null)}
+            onSave={(updatedId, savedFields) => {
+              setFarmer((current) =>
+                current?._id === updatedId ? { ...current, ...savedFields } : current
+              );
+              setEditingFarmerId((current) => current === farmerId ? null : current);
+              toast.success("Farmer details updated");
+            }}
+          />
+        )}
+
         {farmer.isArchived && (
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-amber-50 p-4 ring-1 ring-amber-200">
             <p className="text-sm font-semibold text-amber-900">

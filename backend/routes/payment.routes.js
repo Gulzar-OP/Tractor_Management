@@ -6,12 +6,15 @@ import {
   updatePayment,
   getPaymentRecords,
   receiveFarmerAdvance,
+  settleWorkDue,
 } from "../controllers/payment.controller.js";
 
-import { protect } from "../middleware/auth.middleware.js";
+import { protect, isOwner } from "../middleware/auth.middleware.js";
 
 const router = express.Router();
 router.post("/advance", protect, receiveFarmerAdvance);
+// Owner hi baaki maaf (waive) kar sakta hai
+router.post("/settle", protect, settleWorkDue);
 router.post("/", protect, addPayment);
 router.get("/records", protect, getPaymentRecords);
 router.patch("/:id", protect, updatePayment);

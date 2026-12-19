@@ -1,4 +1,3 @@
-
 import mongoose from "mongoose";
 
 import Payment from "../models/payment.model.js";
@@ -428,6 +427,194 @@ export const addPayment = async (req, res) => {
 
 
 // =====================================================
+// SETTLE WORK DUE (owner chhota baaki maaf kar de)
+// =====================================================
+
+/**
+ * Example: work 1026 ka hai, farmer 1000 (ya 1020) deta hai aur owner
+ * baaki ₹26 (ya ₹6) maaf kar deta hai -> payment settle, due 0.
+ *
+ * POST /api/payments/settle   (owner only)
+ * body: {
+ *   workId,
+ *   amount,          // abhi liya gaya paisa. 0 / na do = sirf baaki maaf karo
+ *   paymentMethod,   // amount > 0 ho to zaroori
+ *   note
+ * }
+ *
+ * Maaf ki gayi rakam work.totalAmount se ghat jati hai (work.discountAmount
+ * me record rehti hai), isliye baaki sab jagah total - paid = due sahi rehta hai.
+ * Baaki kuch due me nahi dikhta aur next payment se kata nahi jata.
+ */
+export const settleWorkDue = async (req, res) => {
+  const session = await mongoose.startSession();
+
+  try {
+    const owner = getOwner(req);
+    const { workId, amount, paymentMethod, note } = req.body;
+
+    if (!owner) {
+      throw httpError("Unauthorized", 401);
+    }
+
+    if (!workId || !isValidId(workId)) {
+      throw httpError("Valid work ID is required.", 400);
+    }
+
+    const receivedAmount = round2(amount ?? 0);
+
+    if (!Number.isFinite(receivedAmount) || receivedAmount < 0) {
+      throw httpError("Amount cannot be negative.", 400);
+    }
+
+    let method = null;
+
+    if (receivedAmount > 0) {
+      method = String(paymentMethod || "").toUpperCase();
+
+      if (!["CASH", "UPI", "CARD", "BANK"].includes(method)) {
+        throw httpError("Valid payment method is required.", 400);
+      }
+    }
+
+    let responseData;
+
+    await session.withTransaction(async () => {
+      const work = await WorkLog.findOne({
+        _id: workId,
+        owner,
+      }).session(session);
+
+      if (!work) {
+        throw httpError("Work not found.", 404);
+      }
+
+      if (work.status !== "STOPPED") {
+        throw httpError(
+          "Only a stopped work can be settled.",
+          400
+        );
+      }
+
+      const farmer = await Farmer.findOne({
+        _id: work.farmer,
+        owner,
+      }).session(session);
+
+      if (!farmer) {
+        throw httpError("Farmer not found.", 404);
+      }
+
+      const totalAmount = round2(work.totalAmount || 0);
+      const currentPaid = round2(work.paidAmount || 0);
+      const due = Math.max(0, round2(totalAmount - currentPaid));
+
+      if (due <= 0) {
+        throw httpError("This work has no due to settle.", 400);
+      }
+
+      if (receivedAmount > due + 0.001) {
+        throw httpError(
+          `Amount (₹${receivedAmount}) is more than the due (₹${due}). Use a normal payment instead.`,
+          400
+        );
+      }
+
+      const waivedAmount = round2(due - receivedAmount);
+
+      if (waivedAmount <= 0) {
+        throw httpError(
+          "Full due is being paid - nothing to waive. Use a normal payment.",
+          400
+        );
+      }
+
+      // Pehle farmer se mila paisa lagao
+      work.paidAmount = round2(currentPaid + receivedAmount);
+
+      // Phir baaki maaf: total kam, discount record
+      work.totalAmount = round2(totalAmount - waivedAmount);
+      work.discountAmount = round2(
+        Number(work.discountAmount || 0) + waivedAmount
+      );
+
+      work.dueAmount = Math.max(
+        0,
+        round2(work.totalAmount - work.paidAmount)
+      );
+
+      work.paymentStatus = getPaymentStatus(
+        work.paidAmount,
+        work.dueAmount
+      );
+
+      await work.save({ session });
+
+      let payment = null;
+
+      if (receivedAmount > 0) {
+        [payment] = await Payment.create(
+          [
+            {
+              owner,
+              driverID: req.user?.userId || null,
+              farmerID: farmer._id,
+              workId: work._id,
+              paymentType: "WORK_PAYMENT",
+              amount: receivedAmount,
+              appliedAmount: receivedAmount,
+              advanceAmount: 0,
+              waivedAmount,
+              paymentMethod: method,
+              status: "SUCCESS",
+              transactionId: `SETTLE-${Date.now()}-${Math.random()
+                .toString(36)
+                .slice(2, 8)
+                .toUpperCase()}`,
+              note: note
+                ? `${note} (₹${waivedAmount} waived)`
+                : `Settled - ₹${waivedAmount} waived`,
+              dueAmount: work.dueAmount,
+              paymentDate: new Date(),
+            },
+          ],
+          { session }
+        );
+      }
+
+      const summary = await syncFarmerSummary(
+        farmer._id,
+        owner,
+        session
+      );
+
+      responseData = {
+        payment,
+        work,
+        received: receivedAmount,
+        waived: waivedAmount,
+        summary,
+      };
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: `Work settled. ₹${responseData.waived} waived off.`,
+      ...responseData,
+    });
+  } catch (error) {
+    return handleError(
+      res,
+      error,
+      "Failed to settle work due."
+    );
+  } finally {
+    await session.endSession();
+  }
+};
+
+
+// =====================================================
 // DELETE PAYMENT
 // =====================================================
 
@@ -619,6 +806,22 @@ export const deletePayment = async (req, res) => {
         Math.max(0, currentPaid - appliedAmount)
       );
 
+      // Settlement payment thi to maaf kiya hua baaki wapas work me jodo
+      const waivedAmount = round2(
+        Number(payment.waivedAmount || 0)
+      );
+
+      if (waivedAmount > 0) {
+        work.totalAmount = round2(
+          Number(work.totalAmount || 0) + waivedAmount
+        );
+
+        work.discountAmount = Math.max(
+          0,
+          round2(Number(work.discountAmount || 0) - waivedAmount)
+        );
+      }
+
       const totalAmount = round2(
         Number(work.totalAmount || 0)
       );
@@ -629,7 +832,7 @@ export const deletePayment = async (req, res) => {
 
       work.paymentStatus = getPaymentStatus(
         work.paidAmount,
-        totalAmount
+        work.dueAmount
       );
 
       await work.save({ session });
@@ -851,6 +1054,13 @@ export const updatePayment = async (req, res) => {
       // CASE 2: UPDATE NORMAL WORK PAYMENT
       // =================================================
 
+      if (Number(payment.waivedAmount || 0) > 0) {
+        throw httpError(
+          "Settlement payment cannot be edited. Delete it and settle again.",
+          409
+        );
+      }
+
       if (!payment.workId) {
         throw httpError(
           
@@ -970,7 +1180,7 @@ export const updatePayment = async (req, res) => {
 
       work.paymentStatus = getPaymentStatus(
         work.paidAmount,
-        totalAmount
+        work.dueAmount
       );
 
       await work.save({ session });

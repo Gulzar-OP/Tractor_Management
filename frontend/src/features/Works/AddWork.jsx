@@ -67,6 +67,8 @@ function getWorkDue(work) {
   return Math.max(0, total - paid);
 }
 
+const round2 = (v) => Math.round((Number(v) + Number.EPSILON) * 100) / 100;
+
 const getWorkAdvance = (work) => Math.max(0, Number(work?.advanceAppliedAmount || 0));
 
 const getArray = (data, extraKeys = []) => {
@@ -179,6 +181,19 @@ function Stepper({ step }) {
   );
 }
 
+function StepBtn({ onClick, disabled, children }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className="h-10 shrink-0 rounded-xl bg-white px-3 text-xs font-extrabold text-emerald-700 ring-1 ring-emerald-200 transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-40"
+    >
+      {children}
+    </button>
+  );
+}
+
 function ResultRow({ label, value, valueCls = "text-stone-800", strong = false }) {
   return (
     <div className="flex items-center justify-between gap-3">
@@ -224,6 +239,9 @@ export default function AddWork() {
     paymentMethod: "CASH",
     note: "",
   });
+
+  // Kam paisa lekar baaki maaf karke payment settle karo
+  const [settleRemaining, setSettleRemaining] = useState(false);
 
   const [paymentCompleted, setPaymentCompleted] = useState(false);
   const [paymentResult, setPaymentResult] = useState(null);
@@ -306,7 +324,15 @@ export default function AddWork() {
 
   const enteredPayment = Number(paymentForm.amount || 0);
   const validPayment = Number.isFinite(enteredPayment) && enteredPayment > 0;
-  const paymentRemaining = Math.max(0, workDue - enteredPayment);
+
+  // Maaf ki rakam = due - jo paisa liya. Amount hi single source of truth hai.
+  const currentWaive =
+    validPayment && enteredPayment < workDue ? round2(workDue - enteredPayment) : 0;
+  const settling = settleRemaining && currentWaive > 0;
+  // Farmer se kam se kam 1 paisa lena hai, isliye poora due maaf nahi
+  const maxWaive = Math.max(round2(workDue - 0.01), 0);
+
+  const paymentRemaining = settling ? 0 : Math.max(0, workDue - enteredPayment);
   const paymentExcess = Math.max(0, enteredPayment - workDue);
 
   /* ---------------- handlers ---------------- */
@@ -319,6 +345,27 @@ export default function AddWork() {
   const handlePaymentChange = (e) => {
     const { name, value } = e.target;
     setPaymentForm((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const setWaive = (value) => {
+    const w = Math.min(Math.max(Math.floor(Number(value) || 0), 0), Math.floor(maxWaive));
+    setPaymentForm((p) => ({ ...p, amount: String(round2(workDue - w)) }));
+  };
+
+  const adjustWaive = (delta) => setWaive(currentWaive + delta);
+
+  // Round off: amount ko neeche ke n ke multiple tak (1026 -> 1020 / 1000)
+  const roundOffTo = (n) => {
+    const target = Math.floor(workDue / n) * n;
+    if (target <= 0 || target >= workDue) return;
+    setPaymentForm((p) => ({ ...p, amount: String(target) }));
+  };
+
+  const toggleSettle = () => {
+    if (!settleRemaining && !validPayment) {
+      setPaymentForm((p) => ({ ...p, amount: String(workDue) }));
+    }
+    setSettleRemaining((v) => !v);
   };
 
   /* ---------------- voice input ---------------- */
@@ -439,6 +486,7 @@ export default function AddWork() {
     setCreatedWork(null);
     setPaymentCompleted(false);
     setPaymentResult(null);
+    setSettleRemaining(false);
     setPaymentForm({ amount: "", paymentMethod: "CASH", note: "" });
 
     // farmer + work type are kept: adding several works for one farmer is common
@@ -502,6 +550,7 @@ export default function AddWork() {
 
       setPaymentCompleted(false);
       setPaymentResult(null);
+      setSettleRemaining(false);
 
       // Default amount = remaining due AFTER the backend applied available advance
       const due = getWorkDue({ ...work, totalAmount: work.totalAmount ?? calculatedAmount });
@@ -526,6 +575,49 @@ export default function AddWork() {
     if (!createdWork?._id) return toast.error("Work record not found");
     if (paymentCompleted) return toast.error("Payment has already been recorded");
     if (!validPayment) return toast.error("Enter a valid payment amount");
+
+    // ---- Settle: paisa lo + baaki maaf ----
+    if (settling) {
+      try {
+        setPaymentSubmitting(true);
+
+        const res = await axios.post(
+          `${API}/payment/settle`,
+          {
+            workId: createdWork._id,
+            amount: enteredPayment,
+            paymentMethod: paymentForm.paymentMethod,
+            note: paymentForm.note.trim(),
+          },
+          { withCredentials: true }
+        );
+
+        const updatedWork = res.data?.work;
+
+        setCreatedWork((prev) => ({ ...prev, ...(updatedWork || {}), _id: prev._id }));
+
+        setPaymentResult({
+          amount: Number(res.data?.received ?? enteredPayment),
+          appliedAmount: Number(res.data?.received ?? enteredPayment),
+          advanceAmount: 0,
+          waivedAmount: Number(res.data?.waived ?? currentWaive),
+          remainingDue: Number(updatedWork?.dueAmount ?? 0),
+          remainingAdvance: farmerAdvance,
+          paymentStatus: "SUCCESS",
+          paymentMethod: paymentForm.paymentMethod,
+        });
+
+        setPaymentCompleted(true);
+        toast.success(res.data?.message || "Work settled successfully");
+        refreshFarmers();
+      } catch (err) {
+        console.error("Settle failed:", err.response?.data || err.message);
+        toast.error(err.response?.data?.message || "Failed to settle work");
+      } finally {
+        setPaymentSubmitting(false);
+      }
+      return;
+    }
 
     // The payment endpoint requires driverID
     const driverID = createdWork.driverID || createdWork.createdBy;
@@ -885,6 +977,13 @@ export default function AddWork() {
                     strong
                   />
                   <ResultRow label="Applied to work" value={formatCurrency(paymentResult?.appliedAmount)} />
+                  {paymentResult?.waivedAmount > 0 && (
+                    <ResultRow
+                      label="Baaki maaf (waived)"
+                      value={formatCurrency(paymentResult.waivedAmount)}
+                      valueCls="text-amber-700"
+                    />
+                  )}
                   {paymentResult?.advanceAmount > 0 && (
                     <ResultRow
                       label="Added to farmer advance"
@@ -1022,6 +1121,164 @@ export default function AddWork() {
                   </div>
                 </div>
 
+                <div className="rounded-2xl bg-emerald-50 p-4 ring-1 ring-emerald-200">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-extrabold text-emerald-900">
+                        Baaki maaf karo (settle)
+                      </p>
+                      <p className="mt-0.5 text-xs leading-relaxed text-emerald-700">
+                        Kam paisa lekar payment poori settle karo. Maaf ki hui rakam due me
+                        nahi dikhegi aur agle payment se nahi kategi.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={settleRemaining}
+                      aria-label="Baaki maaf karo"
+                      onClick={toggleSettle}
+                      className={`relative h-6 w-11 shrink-0 rounded-full transition ${
+                        settleRemaining ? "bg-emerald-600" : "bg-stone-300"
+                      }`}
+                    >
+                      <span
+                        className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${
+                          settleRemaining ? "left-[1.35rem]" : "left-0.5"
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  {settleRemaining && (
+                    <div className="mt-4 space-y-3">
+                      <div>
+                        <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-emerald-800/70">
+                          Maaf ki rakam
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <StepBtn onClick={() => adjustWaive(-10)} disabled={currentWaive <= 0}>
+                            −10
+                          </StepBtn>
+                          <StepBtn onClick={() => adjustWaive(-1)} disabled={currentWaive <= 0}>
+                            −1
+                          </StepBtn>
+                          <div className="relative min-w-0 flex-1">
+                            <IndianRupee
+                              size={15}
+                              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-emerald-700/60"
+                            />
+                            <input
+                              type="number"
+                              min="0"
+                              step="1"
+                              inputMode="numeric"
+                              aria-label="Waive amount"
+                              value={currentWaive > 0 ? String(currentWaive) : ""}
+                              onChange={(e) => setWaive(e.target.value)}
+                              onWheel={(e) => e.currentTarget.blur()}
+                              placeholder="0"
+                              className="w-full rounded-xl border border-emerald-200 bg-white py-2.5 pl-8 pr-2 text-center text-base font-extrabold tabular-nums text-emerald-900 outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100"
+                            />
+                          </div>
+                          <StepBtn
+                            onClick={() => adjustWaive(1)}
+                            disabled={currentWaive + 1 > maxWaive}
+                          >
+                            +1
+                          </StepBtn>
+                          <StepBtn
+                            onClick={() => adjustWaive(10)}
+                            disabled={currentWaive + 1 > maxWaive}
+                          >
+                            +10
+                          </StepBtn>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        {[5, 10, 20, 50].map((v) => (
+                          <button
+                            key={v}
+                            type="button"
+                            disabled={v > maxWaive}
+                            onClick={() => setWaive(v)}
+                            className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                              currentWaive === v
+                                ? "bg-emerald-600 text-white"
+                                : "bg-white text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-100"
+                            }`}
+                          >
+                            ₹{v} maaf
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          disabled={currentWaive === 0}
+                          onClick={() =>
+                            setPaymentForm((p) => ({ ...p, amount: String(workDue) }))
+                          }
+                          className="rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-rose-600 ring-1 ring-rose-200 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          Reset
+                        </button>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-[11px] font-bold uppercase tracking-wide text-emerald-800/70">
+                          Round off
+                        </span>
+                        {[10, 50, 100].map((n) => {
+                          const target = Math.floor(workDue / n) * n;
+                          const disabled = target <= 0 || target >= workDue;
+                          return (
+                            <button
+                              key={n}
+                              type="button"
+                              disabled={disabled}
+                              onClick={() => roundOffTo(n)}
+                              className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                                !disabled && validPayment && enteredPayment === target
+                                  ? "bg-emerald-600 text-white"
+                                  : "bg-white text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-100"
+                              }`}
+                            >
+                              {disabled ? `₹${n}` : formatCurrency(target)}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <div className="rounded-xl bg-white p-3 text-xs ring-1 ring-emerald-100">
+                        {settling ? (
+                          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 font-bold">
+                            <span className="text-stone-600">
+                              Farmer se:{" "}
+                              <span className="text-emerald-700">
+                                {formatCurrency(enteredPayment)}
+                              </span>
+                            </span>
+                            <span className="text-stone-600">
+                              Maaf:{" "}
+                              <span className="text-amber-700">
+                                {formatCurrency(currentWaive)}
+                              </span>
+                            </span>
+                            <span className="text-stone-600">
+                              Due: <span className="text-emerald-700">₹0</span>
+                            </span>
+                          </div>
+                        ) : (
+                          <span className="text-stone-500">
+                            Maaf ki rakam chuno. Abhi koi rakam maaf nahi hogi, normal payment
+                            save hogi.
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
                 <div>
                   <span className={labelCls}>Payment method</span>
                   <div className="grid grid-cols-4 gap-2">
@@ -1063,6 +1320,15 @@ export default function AddWork() {
                 </div>
 
                 <div className="rounded-2xl bg-stone-50 p-4 ring-1 ring-stone-100">
+                  {settling && (
+                    <div className="mb-2">
+                      <ResultRow
+                        label="Baaki maaf (waived)"
+                        value={formatCurrency(currentWaive)}
+                        valueCls="text-amber-700"
+                      />
+                    </div>
+                  )}
                   <ResultRow label="Payment entered" value={formatCurrency(validPayment ? enteredPayment : 0)} />
                   <div className="mt-2">
                     <ResultRow label="Due before payment" value={formatCurrency(workDue)} />
@@ -1100,7 +1366,9 @@ export default function AddWork() {
                     ) : (
                       <>
                         <CheckCircle2 size={18} />
-                        Record Payment{validPayment ? ` • ${formatCurrency(enteredPayment)}` : ""}
+                        {settling
+                          ? `Settle ${formatCurrency(enteredPayment)} (${formatCurrency(currentWaive)} maaf)`
+                          : `Record Payment${validPayment ? ` • ${formatCurrency(enteredPayment)}` : ""}`}
                       </>
                     )}
                   </button>
