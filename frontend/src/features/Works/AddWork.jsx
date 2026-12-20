@@ -87,9 +87,9 @@ const PAYMENT_METHODS = [
 ];
 
 const fieldCls =
-  "w-full rounded-2xl border border-stone-200 bg-stone-50 py-3.5 pl-11 pr-4 text-sm font-semibold text-stone-800 outline-none transition placeholder:font-normal placeholder:text-stone-400 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-100 disabled:opacity-60";
+  "box-border w-full min-w-0 max-w-full rounded-xl border border-stone-200 bg-stone-50 py-3 pl-10 pr-3 text-base font-semibold text-stone-800 outline-none transition placeholder:font-normal placeholder:text-stone-400 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-100 disabled:opacity-60";
 
-const labelCls = "mb-2 block text-xs font-bold uppercase tracking-wide text-stone-400";
+const labelCls = "mb-1.5 block text-xs font-semibold text-stone-600";
 
 /* ------------------------------ small parts ------------------------------ */
 
@@ -102,19 +102,19 @@ const TILE_TONES = {
 
 function SummaryTile({ label, value, icon: Icon, tone = "slate" }) {
   return (
-    <div className={`rounded-2xl p-3.5 ${TILE_TONES[tone]}`}>
+    <div className={`min-w-0 rounded-xl p-2.5 sm:p-3.5 ${TILE_TONES[tone]}`}>
       <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide opacity-70">
         <Icon size={13} />
         {label}
       </div>
-      <p className="mt-1.5 break-words text-lg font-extrabold tabular-nums">{value}</p>
+      <p className="mt-1.5 break-all text-base sm:text-lg font-extrabold tabular-nums">{value}</p>
     </div>
   );
 }
 
 function Field({ label, icon: Icon, children }) {
   return (
-    <label className="block">
+    <label className="block min-w-0">
       <span className={labelCls}>{label}</span>
       <div className="relative">
         {Icon && (
@@ -149,14 +149,14 @@ function Stepper({ step }) {
     { n: 2, label: "Payment" },
   ];
   return (
-    <ol className="flex items-center gap-2">
+    <ol className="grid grid-cols-[minmax(0,1fr)_12px_minmax(0,1fr)] items-center gap-1.5">
       {steps.map((s, i) => {
         const done = step > s.n;
         const active = step === s.n;
         return (
           <React.Fragment key={s.n}>
             <li
-              className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-bold ring-1 ${
+              className={`inline-flex min-w-0 items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-bold ring-1 ${
                 active
                   ? "bg-white text-emerald-800 ring-white"
                   : done
@@ -173,7 +173,7 @@ function Stepper({ step }) {
               </span>
               {s.label}
             </li>
-            {i < steps.length - 1 && <span className="h-px w-6 bg-white/20" />}
+            {i < steps.length - 1 && <span className="h-px w-full bg-white/20" />}
           </React.Fragment>
         );
       })}
@@ -187,7 +187,7 @@ function StepBtn({ onClick, disabled, children }) {
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="h-10 shrink-0 rounded-xl bg-white px-3 text-xs font-extrabold text-emerald-700 ring-1 ring-emerald-200 transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-40"
+      className="h-11 min-w-0 rounded-xl bg-white px-1 text-xs font-extrabold text-emerald-700 ring-1 ring-emerald-200 transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-40"
     >
       {children}
     </button>
@@ -196,9 +196,9 @@ function StepBtn({ onClick, disabled, children }) {
 
 function ResultRow({ label, value, valueCls = "text-stone-800", strong = false }) {
   return (
-    <div className="flex items-center justify-between gap-3">
-      <span className="text-sm text-stone-500">{label}</span>
-      <span className={`tabular-nums ${strong ? "text-lg font-extrabold" : "font-bold"} ${valueCls}`}>
+    <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2">
+      <span className="break-words text-sm text-stone-500">{label}</span>
+      <span className={`min-w-0 break-all text-right tabular-nums ${strong ? "text-lg font-extrabold" : "font-bold"} ${valueCls}`}>
         {value}
       </span>
     </div>
@@ -669,8 +669,8 @@ export default function AddWork() {
   /* ---------------- render ---------------- */
 
   const farmerPanel = selectedFarmer && (
-    <div className="rounded-[2rem] bg-white p-6 shadow-lg shadow-stone-900/5 ring-1 ring-stone-900/5">
-      <div className="flex items-start justify-between gap-3">
+    <div className="rounded-2xl bg-white p-3 sm:p-5 shadow-sm shadow-stone-900/5 ring-1 ring-stone-900/5">
+      <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400">
             Selected farmer
@@ -708,19 +708,19 @@ export default function AddWork() {
   );
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8">
+    <div className="mx-auto box-border w-full min-w-0 max-w-6xl space-y-3 p-2 sm:space-y-5 sm:p-5 lg:p-6">
       {/* Hero */}
-      <header className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-800 p-6 text-white shadow-2xl shadow-emerald-950/20 sm:p-8">
+      <header className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-800 p-3 text-white shadow-sm sm:p-5">
         <div className="pointer-events-none absolute -right-16 -top-20 h-60 w-60 rounded-full border-[36px] border-white/5" />
         <div className="pointer-events-none absolute -bottom-24 left-1/3 h-56 w-56 rounded-full bg-emerald-400/10 blur-3xl" />
 
-        <div className="relative flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
+        <div className="relative flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2">
             <button
               type="button"
               onClick={() => navigate(-1)}
               aria-label="Go back"
-              className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10 ring-1 ring-white/20 backdrop-blur transition hover:bg-white/20"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white/10 ring-1 ring-white/20 backdrop-blur transition hover:bg-white/20"
             >
               <ArrowLeft size={20} />
             </button>
@@ -737,7 +737,7 @@ export default function AddWork() {
             onClick={startListening}
             disabled={Boolean(createdWork)}
             aria-pressed={listening}
-            className={`inline-flex items-center gap-2 rounded-2xl px-5 py-3 text-sm font-bold shadow-xl shadow-black/20 transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 ${
+            className={`inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl px-3 py-3 text-sm font-bold shadow-xl shadow-black/20 transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 ${
               listening
                 ? "animate-pulse bg-rose-500 text-white"
                 : "bg-white text-emerald-800 hover:bg-emerald-50"
@@ -748,7 +748,7 @@ export default function AddWork() {
           </button>
         </div>
 
-        <div className="relative mt-6">
+        <div className="relative mt-4">
           <Stepper step={step} />
         </div>
       </header>
@@ -762,12 +762,9 @@ export default function AddWork() {
 
       {/* States */}
       {loadingOptions ? (
-        <div className="grid gap-6 lg:grid-cols-5">
-          <div className="h-96 animate-pulse rounded-[2rem] bg-stone-200/70 lg:col-span-3" />
-          <div className="h-96 animate-pulse rounded-[2rem] bg-stone-200/70 lg:col-span-2" />
-        </div>
+        <AddWorkSkeleton />
       ) : optionsError ? (
-        <div className="rounded-[2rem] bg-white p-10 text-center shadow-lg ring-1 ring-stone-900/5">
+        <div className="rounded-2xl bg-white p-5 text-center shadow-lg ring-1 ring-stone-900/5">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-100 text-rose-600">
             <AlertCircle size={26} />
           </div>
@@ -781,7 +778,7 @@ export default function AddWork() {
           </button>
         </div>
       ) : rates.length === 0 ? (
-        <div className="rounded-[2rem] bg-white p-12 text-center shadow-lg ring-1 ring-stone-900/5">
+        <div className="rounded-2xl bg-white p-5 text-center shadow-lg ring-1 ring-stone-900/5">
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-stone-100 text-stone-300">
             <Tractor size={30} />
           </div>
@@ -799,10 +796,10 @@ export default function AddWork() {
         </div>
       ) : !createdWork ? (
         /* ================= STEP 1 ================= */
-        <div className="grid items-start gap-6 lg:grid-cols-5">
+        <div className="grid min-w-0 grid-cols-1 items-start gap-3 xl:grid-cols-5 xl:gap-5">
           <form
             onSubmit={handleSubmit}
-            className="space-y-5 rounded-[2rem] bg-white p-6 shadow-lg shadow-stone-900/5 ring-1 ring-stone-900/5 sm:p-8 lg:col-span-3"
+            className="min-w-0 space-y-4 rounded-2xl bg-white p-3 sm:p-5 shadow-sm shadow-stone-900/5 ring-1 ring-stone-900/5 sm:p-5 xl:col-span-3"
           >
             <div className="flex items-center gap-3">
               <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
@@ -826,7 +823,14 @@ export default function AddWork() {
               </Select>
             </Field>
 
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            {selectedFarmer && (
+              <div className="grid grid-cols-2 gap-2 xl:hidden">
+                <SummaryTile label="Farmer due" value={formatCurrency(farmerDue)} icon={AlertCircle} tone="rose" />
+                <SummaryTile label="Advance" value={formatCurrency(farmerAdvance)} icon={Wallet} tone="amber" />
+              </div>
+            )}
+
+            <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
               <Field label="Field name" icon={Hash}>
                 <input
                   name="fieldName"
@@ -878,13 +882,33 @@ export default function AddWork() {
               </Field>
             </div>
 
+            <div className="rounded-2xl bg-gradient-to-br from-emerald-950 to-emerald-700 p-4 text-white shadow-lg shadow-emerald-600/25">
+              <div className="flex items-center gap-2 text-sm font-bold">
+                <Calculator size={17} />
+                Work Amount Preview
+              </div>
+              <p className="mt-2 break-all text-3xl font-extrabold tabular-nums tracking-tight">
+                {formatCurrency(calculatedAmount)}
+              </p>
+              <p className="mt-1 text-xs text-emerald-50/90">
+                {ratePerHour > 0 && Number(form.totalMinutes) > 0
+                  ? `(${Number(form.totalMinutes)} ÷ 60) × ${formatCurrency(ratePerHour)}/hr, rounded up`
+                  : "Select a work type and enter minutes"}
+              </p>
+
+              <p className="mt-4 rounded-xl bg-white/15 p-3 text-xs leading-relaxed">
+                Available farmer advance is handled by the backend. Any direct payment is
+                recorded separately after the work is created.
+              </p>
+            </div>
+
             <div className="flex flex-col-reverse gap-3 border-t border-stone-100 pt-5 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-xs text-stone-400">Verify farmer and work details before saving.</p>
 
               <button
                 type="submit"
                 disabled={submitting || !selectedFarmer}
-                className="inline-flex min-w-52 items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-6 py-4 text-sm font-extrabold text-white shadow-lg shadow-emerald-600/25 transition hover:bg-emerald-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
+                className="inline-flex w-full min-w-0 sm:w-auto items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-6 py-4 text-sm font-extrabold text-white shadow-lg shadow-emerald-600/25 transition hover:bg-emerald-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
               >
                 {submitting ? (
                   <>
@@ -902,9 +926,9 @@ export default function AddWork() {
           </form>
 
           {/* Side: farmer + amount preview */}
-          <aside className="space-y-4 lg:sticky lg:top-6 lg:col-span-2">
+          <aside className="min-w-0 space-y-3 xl:sticky xl:top-6 xl:col-span-2">
             {farmerPanel || (
-              <div className="rounded-[2rem] border-2 border-dashed border-stone-200 bg-white/60 p-8 text-center">
+              <div className="rounded-2xl border-2 border-dashed border-stone-200 bg-white/60 p-8 text-center">
                 <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-stone-100 text-stone-300">
                   <UserRound size={26} />
                 </div>
@@ -915,33 +939,15 @@ export default function AddWork() {
               </div>
             )}
 
-            <div className="rounded-[2rem] bg-gradient-to-br from-emerald-600 to-emerald-500 p-6 text-white shadow-lg shadow-emerald-600/25">
-              <div className="flex items-center gap-2 text-sm font-bold">
-                <Calculator size={17} />
-                Work Amount Preview
-              </div>
-              <p className="mt-4 text-4xl font-extrabold tabular-nums tracking-tight">
-                {formatCurrency(calculatedAmount)}
-              </p>
-              <p className="mt-1 text-xs text-emerald-50/90">
-                {ratePerHour > 0 && Number(form.totalMinutes) > 0
-                  ? `(${Number(form.totalMinutes)} ÷ 60) × ${formatCurrency(ratePerHour)}/hr, rounded up`
-                  : "Select a work type and enter minutes"}
-              </p>
 
-              <p className="mt-4 rounded-xl bg-white/15 p-3 text-xs leading-relaxed">
-                Available farmer advance is handled by the backend. Any direct payment is
-                recorded separately after the work is created.
-              </p>
-            </div>
           </aside>
         </div>
       ) : (
         /* ================= STEP 2 ================= */
-        <div className="grid items-start gap-6 lg:grid-cols-5">
-          <div className="space-y-5 lg:col-span-3">
+        <div className="grid min-w-0 grid-cols-1 items-start gap-3 xl:grid-cols-5 xl:gap-5">
+          <div className="min-w-0 space-y-3 xl:col-span-3">
             {/* Created banner */}
-            <div className="flex items-start gap-3 rounded-[2rem] bg-emerald-50 p-5 ring-1 ring-emerald-200">
+            <div className="flex items-start gap-3 rounded-2xl bg-emerald-50 p-5 ring-1 ring-emerald-200">
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
                 <CheckCircle2 size={23} />
               </div>
@@ -960,7 +966,7 @@ export default function AddWork() {
             </div>
 
             {paymentCompleted ? (
-              <section className="overflow-hidden rounded-[2rem] bg-white shadow-lg shadow-stone-900/5 ring-1 ring-emerald-200">
+              <section className="overflow-hidden rounded-2xl bg-white shadow-lg shadow-stone-900/5 ring-1 ring-emerald-200">
                 <div className="flex items-center gap-3 bg-emerald-600 p-5 text-white">
                   <CheckCircle2 size={26} />
                   <div>
@@ -1011,7 +1017,7 @@ export default function AddWork() {
                   <button
                     type="button"
                     onClick={() => navigate("/payments")}
-                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-white px-4 py-3 text-sm font-bold text-stone-700 ring-1 ring-stone-200 transition hover:bg-stone-100"
+                    className="inline-flex min-w-0 flex-1 items-center justify-center gap-2 whitespace-normal break-words rounded-2xl bg-white px-4 py-3 text-sm font-bold text-stone-700 ring-1 ring-stone-200 transition hover:bg-stone-100"
                   >
                     <Receipt size={16} />
                     View Payments
@@ -1019,7 +1025,7 @@ export default function AddWork() {
                   <button
                     type="button"
                     onClick={resetWorkForm}
-                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-4 py-3 text-sm font-extrabold text-white shadow-lg shadow-emerald-600/25 transition hover:bg-emerald-700"
+                    className="inline-flex min-w-0 flex-1 items-center justify-center gap-2 whitespace-normal break-words rounded-2xl bg-emerald-600 px-4 py-3 text-sm font-extrabold text-white shadow-lg shadow-emerald-600/25 transition hover:bg-emerald-700"
                   >
                     <Tractor size={16} />
                     Add Another Work
@@ -1027,7 +1033,7 @@ export default function AddWork() {
                 </div>
               </section>
             ) : workDue <= 0 ? (
-              <section className="rounded-[2rem] bg-white p-8 text-center shadow-lg shadow-stone-900/5 ring-1 ring-emerald-200">
+              <section className="rounded-2xl bg-white p-4 text-center shadow-lg shadow-stone-900/5 ring-1 ring-emerald-200">
                 <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-600">
                   <CheckCircle2 size={32} />
                 </div>
@@ -1048,7 +1054,7 @@ export default function AddWork() {
             ) : (
               <form
                 onSubmit={handlePaymentSubmit}
-                className="space-y-5 rounded-[2rem] bg-white p-6 shadow-lg shadow-stone-900/5 ring-1 ring-stone-900/5 sm:p-8"
+                className="min-w-0 space-y-4 rounded-2xl bg-white p-3 sm:p-5 shadow-sm shadow-stone-900/5 ring-1 ring-stone-900/5 sm:p-5"
               >
                 <div className="flex items-center gap-3">
                   <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-sky-100 text-sky-700">
@@ -1066,7 +1072,7 @@ export default function AddWork() {
                   <p className="text-xs font-bold uppercase tracking-wide text-rose-600">
                     Outstanding amount
                   </p>
-                  <p className="mt-1 text-3xl font-extrabold tabular-nums text-rose-700">
+                  <p className="mt-1 break-all text-3xl font-extrabold tabular-nums text-rose-700">
                     {formatCurrency(workDue)}
                   </p>
                   {workAdvance > 0 && (
@@ -1122,7 +1128,7 @@ export default function AddWork() {
                 </div>
 
                 <div className="rounded-2xl bg-emerald-50 p-4 ring-1 ring-emerald-200">
-                  <div className="flex items-start justify-between gap-3">
+                  <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
                     <div>
                       <p className="text-sm font-extrabold text-emerald-900">
                         Baaki maaf karo (settle)
@@ -1156,14 +1162,14 @@ export default function AddWork() {
                         <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-emerald-800/70">
                           Maaf ki rakam
                         </span>
-                        <div className="flex items-center gap-1.5">
+                        <div className="grid grid-cols-4 gap-2">
                           <StepBtn onClick={() => adjustWaive(-10)} disabled={currentWaive <= 0}>
                             −10
                           </StepBtn>
                           <StepBtn onClick={() => adjustWaive(-1)} disabled={currentWaive <= 0}>
                             −1
                           </StepBtn>
-                          <div className="relative min-w-0 flex-1">
+                          <div className="relative col-span-4 row-start-1 min-w-0">
                             <IndianRupee
                               size={15}
                               className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-emerald-700/60"
@@ -1178,7 +1184,7 @@ export default function AddWork() {
                               onChange={(e) => setWaive(e.target.value)}
                               onWheel={(e) => e.currentTarget.blur()}
                               placeholder="0"
-                              className="w-full rounded-xl border border-emerald-200 bg-white py-2.5 pl-8 pr-2 text-center text-base font-extrabold tabular-nums text-emerald-900 outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100"
+                              className="w-full min-w-0 max-w-full rounded-xl border border-emerald-200 bg-white py-2.5 pl-8 pr-2 text-center text-base font-extrabold tabular-nums text-emerald-900 outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100"
                             />
                           </div>
                           <StepBtn
@@ -1281,7 +1287,7 @@ export default function AddWork() {
 
                 <div>
                   <span className={labelCls}>Payment method</span>
-                  <div className="grid grid-cols-4 gap-2">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     {PAYMENT_METHODS.map(({ id, label, icon: Icon }) => {
                       const active = paymentForm.paymentMethod === id;
                       return (
@@ -1352,11 +1358,11 @@ export default function AddWork() {
                   </div>
                 </div>
 
-                <div className="flex flex-col gap-3 sm:flex-row">
+                <div className="flex flex-col gap-2 md:flex-row">
                   <button
                     type="submit"
                     disabled={paymentSubmitting || !validPayment}
-                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-5 py-4 text-sm font-extrabold text-white shadow-lg shadow-emerald-600/25 transition hover:bg-emerald-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
+                    className="inline-flex min-w-0 flex-1 items-center justify-center gap-2 whitespace-normal break-words rounded-2xl bg-emerald-600 px-5 py-4 text-sm font-extrabold text-white shadow-lg shadow-emerald-600/25 transition hover:bg-emerald-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
                   >
                     {paymentSubmitting ? (
                       <>
@@ -1387,8 +1393,8 @@ export default function AddWork() {
           </div>
 
           {/* Side: work summary + farmer */}
-          <aside className="space-y-4 lg:sticky lg:top-6 lg:col-span-2">
-            <div className="rounded-[2rem] bg-white p-6 shadow-lg shadow-stone-900/5 ring-1 ring-stone-900/5">
+          <aside className="min-w-0 space-y-3 xl:sticky xl:top-6 xl:col-span-2">
+            <div className="rounded-2xl bg-white p-3 sm:p-5 shadow-sm shadow-stone-900/5 ring-1 ring-stone-900/5">
               <h3 className="flex items-center gap-2 text-sm font-extrabold text-stone-800">
                 <Receipt size={16} className="text-emerald-600" />
                 Work Financial Summary
@@ -1419,6 +1425,42 @@ export default function AddWork() {
       <p className="text-center text-xs text-stone-400">
         Work and payment are stored separately to maintain accurate accounting.
       </p>
+    </div>
+  );
+}
+
+export function AddWorkSkeleton() {
+  const bar = "rounded-lg bg-stone-200";
+  return (
+    <div role="status" aria-busy="true" className="grid min-w-0 grid-cols-1 gap-3 xl:grid-cols-5 xl:gap-5 motion-safe:animate-pulse">
+      <span className="sr-only">Loading work form</span>
+      <div className="min-w-0 space-y-4 rounded-2xl bg-white p-3 ring-1 ring-stone-100 sm:p-5 xl:col-span-3">
+        <div className="flex items-center gap-3">
+          <div className="h-10 w-10 rounded-xl bg-emerald-100" />
+          <div className="min-w-0 flex-1 space-y-2"><div className={`${bar} h-4 w-36 max-w-full`} /><div className={`${bar} h-3 w-48 max-w-full`} /></div>
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {Array.from({ length: 5 }, (_, i) => (
+            <div key={i} className={`min-w-0 space-y-2 ${i === 0 ? "sm:col-span-2" : ""}`}>
+              <div className={`${bar} h-3 w-24 max-w-full`} />
+              <div className="h-12 rounded-xl border border-stone-100 bg-stone-50" />
+            </div>
+          ))}
+        </div>
+        <div className="space-y-3 rounded-2xl bg-emerald-900 p-4">
+          <div className="h-3 w-32 rounded bg-white/20" />
+          <div className="h-8 w-36 rounded bg-white/20" />
+          <div className="h-3 w-full rounded bg-white/10" />
+          <div className="h-12 rounded-xl bg-white/10" />
+        </div>
+        <div className="h-12 rounded-xl bg-emerald-100" />
+      </div>
+      <div className="min-w-0 space-y-4 rounded-2xl bg-white p-3 ring-1 ring-stone-100 sm:p-5 xl:col-span-2">
+        <div className={`${bar} h-5 w-36 max-w-full`} />
+        <div className="grid grid-cols-2 gap-2">
+          {Array.from({ length: 4 }, (_, i) => <div key={i} className="min-w-0 space-y-2 rounded-xl bg-stone-50 p-3"><div className={`${bar} h-3 w-14 max-w-full`} /><div className={`${bar} h-5 w-20 max-w-full`} /></div>)}
+        </div>
+      </div>
     </div>
   );
 }

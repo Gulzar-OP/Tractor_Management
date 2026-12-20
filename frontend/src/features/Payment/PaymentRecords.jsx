@@ -87,7 +87,7 @@ const EMPTY_SUMMARY = {
 };
 
 const fieldCls =
-  "rounded-2xl border border-stone-200 bg-stone-50 text-sm font-semibold text-stone-700 outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-100";
+  "rounded-2xl border border-stone-200 bg-stone-50 text-base sm:text-sm font-semibold text-stone-700 outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-100";
 
 /* ------------------------------ page ------------------------------ */
 
@@ -100,6 +100,7 @@ const PaymentRecords = () => {
   const [error, setError] = useState("");
 
   const [search, setSearch] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [methodFilter, setMethodFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [fromDate, setFromDate] = useState("");
@@ -342,25 +343,32 @@ const PaymentRecords = () => {
     return () => window.removeEventListener("keydown", onKey);
   }, [editingPayment, deleteTarget, deletingId, closeEditModal]);
 
+  useEffect(() => {
+    if (!editingPayment && !deleteTarget) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = previous; };
+  }, [editingPayment, deleteTarget]);
+
   /* ---------------- render ---------------- */
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6 p-4 pb-10 sm:p-6 lg:p-8">
+    <div className="mx-auto w-full min-w-0 max-w-7xl space-y-3 px-2 py-3 pb-10 sm:space-y-5 sm:p-6">
       {/* Hero */}
-      <header className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-800 p-6 text-white shadow-2xl shadow-emerald-950/20 sm:p-8">
+      <header className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-800 p-4 text-white shadow-lg shadow-emerald-950/10 sm:p-7">
         <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full border-[40px] border-white/5" />
         <div className="pointer-events-none absolute -bottom-24 left-1/3 h-60 w-60 rounded-full bg-emerald-400/10 blur-3xl" />
 
-        <div className="relative grid gap-8 lg:grid-cols-5 lg:items-end">
-          <div className="lg:col-span-2">
+        <div className="relative grid gap-4 lg:grid-cols-5 lg:items-end">
+          <div className="min-w-0 xl:col-span-2">
             <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-emerald-100 ring-1 ring-white/15">
               <ReceiptText size={13} />
               Payment Records
             </div>
-            <p className="mt-5 text-xs font-semibold uppercase tracking-[0.2em] text-emerald-200/70">
+            <p className="mt-3 text-xs font-semibold uppercase tracking-[0.2em] text-emerald-200/70">
               Total received
             </p>
-            <p className="mt-1 text-4xl font-extrabold tabular-nums tracking-tight sm:text-5xl">
+            <p className="mt-1 break-words text-3xl font-extrabold tabular-nums tracking-tight sm:text-5xl">
               {money(summary.totalAmount)}
             </p>
             <p className="mt-2 text-sm text-emerald-100/80">
@@ -368,7 +376,7 @@ const PaymentRecords = () => {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:col-span-3">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:col-span-3">
             <HeroChip icon={Wallet} label="Transactions" value={summary.count || 0} />
             <HeroChip icon={TrendingUp} label="Applied to work" value={money(summary.appliedAmount)} />
             <HeroChip icon={ArrowDownToLine} label="Advance generated" value={money(summary.advanceAmount)} />
@@ -377,19 +385,20 @@ const PaymentRecords = () => {
       </header>
 
       {/* Filters */}
-      <section className="space-y-4 rounded-3xl bg-white p-4 shadow-sm ring-1 ring-stone-900/5 sm:p-5">
+      <section className="space-y-3 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-stone-900/5 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-extrabold text-stone-900">All Transactions</h2>
+            <h2 className="text-base font-extrabold text-stone-900">All Transactions</h2>
             <p className="text-xs text-stone-400">{totalRecords} payment records found</p>
           </div>
 
           <div className="flex gap-2">
+            <button type="button" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(v => !v)} className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-emerald-50 px-3 text-xs font-bold text-emerald-700 lg:hidden"><Filter size={15}/> Filters</button>
             {hasFilters && (
               <button
                 type="button"
                 onClick={resetFilters}
-                className="inline-flex items-center gap-2 rounded-2xl bg-rose-50 px-4 py-2.5 text-sm font-bold text-rose-600 transition hover:bg-rose-100"
+                className="inline-flex items-center gap-2 rounded-xl bg-rose-50 px-3 py-2.5 text-xs font-bold text-rose-600 transition hover:bg-rose-100"
               >
                 <Filter size={15} />
                 Reset
@@ -399,7 +408,7 @@ const PaymentRecords = () => {
               type="button"
               onClick={() => fetchPayments(true)}
               disabled={refreshing}
-              className="inline-flex items-center gap-2 rounded-2xl bg-stone-100 px-4 py-2.5 text-sm font-bold text-stone-700 transition hover:bg-stone-200 disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-xl bg-stone-100 px-3 py-2.5 text-xs font-bold text-stone-700 transition hover:bg-stone-200 disabled:opacity-60"
             >
               <RefreshCw size={15} className={refreshing ? "animate-spin" : ""} />
               Refresh
@@ -418,7 +427,7 @@ const PaymentRecords = () => {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search farmer, driver or transaction ID"
+              placeholder="Search farmer or transaction"
               className={`${fieldCls} w-full py-3 pl-11 pr-10 placeholder:font-normal placeholder:text-stone-400`}
             />
             {search && (
@@ -439,6 +448,7 @@ const PaymentRecords = () => {
         </div>
 
         {/* Method chips + status */}
+        <div className={`${filtersOpen ? "block" : "hidden"} space-y-3 lg:block`}>
         <div className="flex flex-wrap items-center gap-2">
           {[{ id: "", label: "All methods" }, ...METHODS].map((m) => {
             const active = methodFilter === m.id;
@@ -450,7 +460,7 @@ const PaymentRecords = () => {
                   setMethodFilter(m.id);
                   setPage(1);
                 }}
-                className={`rounded-full px-4 py-2 text-sm font-bold transition ${
+                className={`rounded-full px-3 py-2 text-xs font-bold transition ${
                   active
                     ? "bg-emerald-600 text-white shadow-md shadow-emerald-600/25"
                     : "bg-stone-100 text-stone-600 hover:bg-emerald-50 hover:text-emerald-700"
@@ -468,7 +478,7 @@ const PaymentRecords = () => {
               setPage(1);
             }}
             aria-pressed={advanceOnly}
-            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-bold transition ${
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-bold transition ${
               advanceOnly
                 ? "bg-amber-500 text-white shadow-md shadow-amber-500/25"
                 : "bg-amber-50 text-amber-700 hover:bg-amber-100"
@@ -485,7 +495,7 @@ const PaymentRecords = () => {
               setPage(1);
             }}
             aria-label="Filter by status"
-            className={`${fieldCls} ml-auto px-4 py-2.5`}
+            className={`${fieldCls} w-full px-3 py-2.5 sm:w-auto sm:ml-auto`}
           >
             <option value="">All status</option>
             <option value="SUCCESS">Success</option>
@@ -510,7 +520,7 @@ const PaymentRecords = () => {
               setPage(1);
             }}
             aria-label="From date"
-            className={`${fieldCls} px-4 py-2.5`}
+            className={`${fieldCls} min-w-0 w-full px-3 py-2.5 sm:w-auto`}
           />
           <span className="text-xs font-semibold text-stone-400">to</span>
           <input
@@ -522,8 +532,9 @@ const PaymentRecords = () => {
               setPage(1);
             }}
             aria-label="To date"
-            className={`${fieldCls} px-4 py-2.5`}
+            className={`${fieldCls} min-w-0 w-full px-3 py-2.5 sm:w-auto`}
           />
+        </div>
         </div>
       </section>
 
@@ -544,7 +555,7 @@ const PaymentRecords = () => {
       )}
 
       {/* Records */}
-      <section className="overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-stone-900/5">
+      <section className="min-w-0 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-stone-900/5">
         {loading ? (
           <div className="space-y-3 p-5">
             {[0, 1, 2, 3, 4].map((i) => (
@@ -585,14 +596,14 @@ const PaymentRecords = () => {
 
         {/* Pagination */}
         {!loading && totalPages > 0 && (
-          <div className="flex flex-col gap-3 border-t border-stone-100 bg-stone-50/60 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 border-t border-stone-100 bg-stone-50/60 px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-stone-500">
               Page <span className="font-bold text-stone-800">{page}</span> of{" "}
               <span className="font-bold text-stone-800">{totalPages}</span> ·{" "}
               {totalRecords} records
             </p>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center justify-between gap-2">
               <button
                 type="button"
                 disabled={page <= 1}
@@ -619,17 +630,17 @@ const PaymentRecords = () => {
       {/* Edit modal */}
       {editingPayment && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-stone-900/50 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[100] flex items-end justify-center overflow-y-auto bg-stone-900/50 p-0 backdrop-blur-sm sm:items-center sm:p-4"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) closeEditModal();
           }}
         >
           <div
-            className="my-auto w-full max-w-lg overflow-hidden rounded-3xl bg-white shadow-2xl"
+            className="w-full max-w-lg max-h-[94dvh] overflow-y-auto rounded-t-3xl bg-white shadow-2xl sm:my-auto sm:rounded-3xl"
             role="dialog"
             aria-modal="true"
           >
-            <div className="flex items-center justify-between border-b border-stone-100 px-6 py-5">
+            <div className="flex items-center justify-between sticky top-0 z-10 border-b border-stone-100 bg-white px-4 py-4 sm:px-6">
               <div>
                 <h2 className="text-lg font-extrabold text-stone-900">Edit Payment</h2>
                 <p className="mt-0.5 text-xs text-stone-400">
@@ -647,8 +658,8 @@ const PaymentRecords = () => {
               </button>
             </div>
 
-            <form onSubmit={handleEditSubmit} className="space-y-5 p-6">
-              <div className="flex items-center justify-between gap-3 rounded-2xl bg-stone-50 p-4 ring-1 ring-stone-100">
+            <form onSubmit={handleEditSubmit} className="space-y-4 p-4 sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-stone-50 p-3 ring-1 ring-stone-100">
                 <div className="flex items-center gap-3">
                   <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-600 to-teal-500 text-sm font-bold text-white">
                     {initials(editingPayment.farmerID?.name)}
@@ -666,7 +677,7 @@ const PaymentRecords = () => {
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-stone-400">
                     Transaction
                   </p>
-                  <p className="text-sm font-bold text-stone-800">
+                  <p className="break-all text-sm font-bold text-stone-800">
                     {editingPayment.transactionId || "—"}
                   </p>
                 </div>
@@ -683,6 +694,7 @@ const PaymentRecords = () => {
                   />
                   <input
                     id="edit-amount"
+                    inputMode="decimal"
                     type="number"
                     min="0.01"
                     step="0.01"
@@ -781,13 +793,13 @@ const PaymentRecords = () => {
       {/* Delete confirmation */}
       {deleteTarget && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-stone-900/50 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[100] flex items-end justify-center bg-stone-900/50 p-0 backdrop-blur-sm sm:items-center sm:p-4"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget && !deletingId) setDeleteTarget(null);
           }}
         >
           <div
-            className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl"
+            className="w-full max-w-md max-h-[94dvh] overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl"
             role="dialog"
             aria-modal="true"
           >
@@ -831,12 +843,12 @@ export default PaymentRecords;
 
 function HeroChip({ icon: Icon, label, value }) {
   return (
-    <div className="rounded-2xl bg-white/10 px-4 py-3 ring-1 ring-white/15 backdrop-blur">
-      <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-emerald-100/70">
+    <div className="min-w-0 last:col-span-2 sm:last:col-span-1 rounded-xl bg-white/10 px-3 py-2 ring-1 ring-white/15 backdrop-blur">
+      <p className="flex items-center gap-1.5 text-[10px] font-semibold text-emerald-100/80">
         <Icon size={12} />
         {label}
       </p>
-      <p className="mt-1 truncate text-lg font-extrabold tabular-nums">{value}</p>
+      <p className="mt-1 break-words text-base sm:text-lg font-extrabold tabular-nums">{value}</p>
     </div>
   );
 }
@@ -862,15 +874,15 @@ function PaymentRow({ payment, deleting, onEdit, onDelete }) {
 
   return (
     <li
-      className={`grid gap-4 p-5 transition lg:grid-cols-12 lg:items-center ${
+      className={`grid grid-cols-2 gap-x-3 gap-y-2 p-3 transition xl:grid-cols-12 xl:items-center xl:p-5 ${
         hasAdvance
           ? "border-l-4 border-amber-400 bg-amber-50/70 hover:bg-amber-50"
           : "border-l-4 border-transparent hover:bg-emerald-50/30"
       }`}
     >
       {/* Farmer */}
-      <div className="flex min-w-0 items-center gap-3 lg:col-span-4">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-500 text-sm font-bold text-white shadow-md">
+      <div className="flex min-w-0 items-center gap-3 col-span-2 xl:col-span-3">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-500 text-sm font-bold text-white shadow-md">
           {initials(farmerName)}
         </div>
         <div className="min-w-0">
@@ -883,7 +895,7 @@ function PaymentRow({ payment, deleting, onEdit, onDelete }) {
       </div>
 
       {/* Amount + split */}
-      <div className="lg:col-span-3">
+      <div className="col-span-2 min-w-0 xl:col-span-3">
         {hasAdvance && (
           <span className="mb-1 inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-amber-800 ring-1 ring-amber-300">
             <Wallet size={10} />
@@ -942,7 +954,7 @@ function PaymentRow({ payment, deleting, onEdit, onDelete }) {
       </div>
 
       {/* Method + date */}
-      <div className="lg:col-span-2">
+      <div className="min-w-0 xl:col-span-2">
         <span className="inline-flex items-center gap-1.5 rounded-lg bg-stone-100 px-2.5 py-1 text-xs font-bold text-stone-700">
           <MethodIcon size={13} />
           {payment.paymentMethod || "—"}
@@ -951,7 +963,7 @@ function PaymentRow({ payment, deleting, onEdit, onDelete }) {
       </div>
 
       {/* Status */}
-      <div className="lg:col-span-2">
+      <div className="min-w-0 xl:col-span-2">
         <span
           className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ring-1 ${meta.cls}`}
         >
@@ -961,14 +973,14 @@ function PaymentRow({ payment, deleting, onEdit, onDelete }) {
       </div>
 
       {/* Actions */}
-      <div className="flex items-center gap-1.5 lg:col-span-1 lg:justify-end">
+      <div className="col-span-2 flex items-center justify-end gap-2 border-t border-stone-200/60 pt-2 xl:col-span-2 xl:border-0 xl:pt-0">
         <button
           type="button"
           onClick={onEdit}
           disabled={!isSuccess}
           title="Edit payment"
           aria-label="Edit payment"
-          className="rounded-xl bg-sky-50 p-2.5 text-sky-600 transition hover:bg-sky-100 disabled:cursor-not-allowed disabled:opacity-40"
+          className="min-h-11 min-w-11 flex items-center justify-center rounded-xl bg-sky-50 p-2.5 text-sky-600 transition hover:bg-sky-100 disabled:cursor-not-allowed disabled:opacity-40"
         >
           <Pencil size={15} />
         </button>
@@ -978,7 +990,7 @@ function PaymentRow({ payment, deleting, onEdit, onDelete }) {
           disabled={!isSuccess || deleting}
           title="Delete payment"
           aria-label="Delete payment"
-          className="rounded-xl bg-rose-50 p-2.5 text-rose-600 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-40"
+          className="min-h-11 min-w-11 flex items-center justify-center rounded-xl bg-rose-50 p-2.5 text-rose-600 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-40"
         >
           {deleting ? <Loader2 size={15} className="animate-spin" /> : <Trash2 size={15} />}
         </button>

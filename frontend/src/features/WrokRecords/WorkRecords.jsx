@@ -100,7 +100,7 @@ const STATUS_FILTERS = [
 ];
 
 const fieldCls =
-  "w-full rounded-2xl border border-stone-200 bg-stone-50 py-3 text-sm font-semibold text-stone-800 outline-none transition placeholder:font-normal placeholder:text-stone-400 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-100 disabled:opacity-60";
+  "w-full min-w-0 max-w-full rounded-2xl border border-stone-200 bg-stone-50 py-3 text-base sm:text-sm font-semibold text-stone-800 outline-none transition placeholder:font-normal placeholder:text-stone-400 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-100 disabled:opacity-60";
 
 /* ------------------------------ small parts ------------------------------ */
 
@@ -135,12 +135,12 @@ function WorkStatusBadge({ status }) {
 
 function HeroChip({ icon: Icon, label, value, valueCls = "" }) {
   return (
-    <div className="rounded-2xl bg-white/10 px-4 py-3.5 ring-1 ring-white/15 backdrop-blur">
-      <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-emerald-100/70">
+    <div className="rounded-xl bg-white/10 px-3 py-2.5 ring-1 ring-white/15 backdrop-blur">
+      <p className="flex items-center gap-1.5 text-[11px] font-medium text-emerald-100/80">
         <Icon size={12} />
         {label}
       </p>
-      <p className={`mt-1 truncate text-lg font-extrabold tabular-nums ${valueCls}`}>{value}</p>
+      {value === null ? <div className="mt-2 h-5 w-20 max-w-full rounded bg-white/20 motion-safe:animate-pulse" /> : <p className={`mt-1 break-words text-lg font-extrabold tabular-nums ${valueCls}`}>{value}</p>}
     </div>
   );
 }
@@ -519,56 +519,41 @@ export default function WorkRecords() {
 
   /* ---------------- render ---------------- */
 
+  const modalOpen = Boolean(editingWork || deleteTarget);
+  useEffect(() => {
+    if (!modalOpen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = previous; };
+  }, [modalOpen]);
   const busy = deletingId !== null || savingEdit;
 
   return (
-    <div className="mx-auto w-full max-w-6xl min-w-0 space-y-6 pb-8">
-      {/* Hero */}
-      <header className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-800 p-6 text-white shadow-2xl shadow-emerald-950/20 sm:p-8">
-        <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full border-[40px] border-white/5" />
-        <div className="pointer-events-none absolute -bottom-24 left-1/3 h-60 w-60 rounded-full bg-emerald-400/10 blur-3xl" />
-
-        <div className="relative grid gap-8 lg:grid-cols-5 lg:items-end">
-          <div className="lg:col-span-2">
-            <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-emerald-100 ring-1 ring-white/15">
-              <ClipboardList size={13} />
-              Work Records
-            </div>
-            <p className="mt-5 text-xs font-semibold uppercase tracking-[0.2em] text-emerald-200/70">
-              Total billed
-            </p>
-            <p className="mt-1 text-4xl font-extrabold tabular-nums tracking-tight sm:text-5xl">
-              {inr(stats.totalAmount)}
-            </p>
-            <p className="mt-2 text-sm text-emerald-100/80">
-              {stats.records} work{stats.records === 1 ? "" : "s"} · {stats.settledPct}% settled
-            </p>
-
-            <div className="mt-4 h-2.5 max-w-sm overflow-hidden rounded-full bg-white/10">
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-emerald-300 to-emerald-500 transition-all duration-700"
-                style={{ width: `${stats.settledPct}%` }}
-              />
-            </div>
+    <div className="mx-auto w-full max-w-6xl min-w-0 overflow-x-clip space-y-3 px-2 pb-8 sm:space-y-5 sm:px-4">
+      <div className="flex items-center justify-between gap-3 py-2">
+        <div><h1 className="text-xl font-extrabold text-stone-900 sm:text-2xl">Work Records</h1><p className="text-xs text-stone-500">Track work and payments</p></div>
+        <button type="button" onClick={() => fetchWorkRecords(true)} disabled={loading || refreshing} aria-label="Refresh work records" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-stone-200 bg-white text-emerald-700 disabled:opacity-50"><RefreshCw size={18} className={refreshing || loading ? "animate-spin" : ""} /></button>
+      </div>
+      <header aria-busy={loading} className="rounded-2xl bg-gradient-to-br from-emerald-950 to-teal-800 p-4 text-white sm:p-6">
+        <div className="grid gap-4 xl:grid-cols-5 xl:items-center">
+          <div className="min-w-0 xl:col-span-2">
+            <p className="text-xs font-medium text-emerald-200">Total billed</p>
+            {loading ? <div className="mt-2 h-9 w-36 rounded-lg bg-white/20 motion-safe:animate-pulse" /> : <p className="mt-1 break-words text-3xl font-extrabold tabular-nums sm:text-4xl">{inr(stats.totalAmount)}</p>}
+            <p className="mt-2 text-xs text-emerald-100">{loading ? "Loading records…" : `${stats.records} works · ${stats.settledPct}% settled`}</p>
+            <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-emerald-400" style={{width: `${loading ? 0 : stats.settledPct}%`}} /></div>
           </div>
-
-          <div className="grid grid-cols-2 gap-3 lg:col-span-3 lg:grid-cols-3">
-            <HeroChip icon={Wallet} label="Direct received" value={inr(stats.totalDirectPaid)} />
-            <HeroChip icon={Landmark} label="Advance adjusted" value={inr(stats.totalAdvanceAdjusted)} />
-            <HeroChip
-              icon={AlertCircle}
-              label="Outstanding due"
-              value={inr(stats.totalDue)}
-              valueCls="text-rose-200"
-            />
+          <div className="grid grid-cols-2 gap-2 xl:col-span-3 xl:grid-cols-3">
+            <HeroChip icon={Wallet} label="Direct received" value={loading ? null : inr(stats.totalDirectPaid)} />
+            <HeroChip icon={Landmark} label="Advance adjusted" value={loading ? null : inr(stats.totalAdvanceAdjusted)} />
+            <div className="col-span-2 xl:col-span-1"><HeroChip icon={AlertCircle} label="Outstanding due" value={loading ? null : inr(stats.totalDue)} valueCls="text-rose-200" /></div>
           </div>
         </div>
       </header>
 
       {/* Toolbar */}
-      <section className="space-y-3 rounded-3xl bg-white p-3 shadow-sm ring-1 ring-stone-900/5 sm:p-4">
+      <section className="space-y-3 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-stone-900/5 sm:p-4">
         <div className="flex flex-col gap-3 sm:flex-row">
-          <div className="relative flex-1">
+          <div className="relative min-w-0 flex-1">
             <Search
               size={17}
               className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-stone-400"
@@ -579,7 +564,7 @@ export default function WorkRecords() {
                 setSearch(e.target.value);
                 setPage(1);
               }}
-              placeholder="Search farmer, work type, field or ID"
+              placeholder="Search farmer or work..."
               className={`${fieldCls} pl-11 pr-10`}
             />
             {search && (
@@ -597,7 +582,7 @@ export default function WorkRecords() {
             )}
           </div>
 
-          <div className="relative sm:w-48">
+          <div className="relative min-w-0 sm:w-48">
             <Tractor
               size={15}
               className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-stone-400"
@@ -624,18 +609,9 @@ export default function WorkRecords() {
             />
           </div>
 
-          <button
-            type="button"
-            onClick={() => fetchWorkRecords(true)}
-            disabled={loading || refreshing}
-            className="inline-flex items-center justify-center gap-2 rounded-2xl bg-stone-100 px-5 py-3 text-sm font-bold text-stone-700 transition hover:bg-stone-200 disabled:opacity-50"
-          >
-            <RefreshCw size={15} className={refreshing || loading ? "animate-spin" : ""} />
-            Refresh
-          </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-4">
           {STATUS_FILTERS.map((f) => {
             const active = statusFilter === f.id;
             return (
@@ -646,7 +622,7 @@ export default function WorkRecords() {
                   setStatusFilter(f.id);
                   setPage(1);
                 }}
-                className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold transition ${
+                className={`inline-flex min-w-0 flex-wrap items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 text-xs font-bold transition ${
                   active
                     ? "bg-emerald-600 text-white shadow-md shadow-emerald-600/25"
                     : "bg-stone-100 text-stone-600 hover:bg-emerald-50 hover:text-emerald-700"
@@ -668,7 +644,7 @@ export default function WorkRecords() {
             <button
               type="button"
               onClick={clearFilters}
-              className="ml-auto inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-bold text-rose-600 transition hover:bg-rose-50"
+              className="col-span-full inline-flex justify-center items-center gap-1.5 rounded-full px-3 py-2 text-xs font-bold text-rose-600 transition hover:bg-rose-50"
             >
               <X size={13} />
               Clear all
@@ -678,8 +654,8 @@ export default function WorkRecords() {
       </section>
 
       {/* Records */}
-      <section className="overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-stone-900/5">
-        <div className="flex items-center justify-between border-b border-stone-100 px-5 py-4 sm:px-6">
+      <section className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-stone-900/5">
+        <div className="flex items-center justify-between border-b border-stone-100 px-3 py-3 sm:px-6">
           <div>
             <h2 className="text-lg font-extrabold text-stone-900">Work History</h2>
             <p className="text-xs text-stone-400">
@@ -689,10 +665,8 @@ export default function WorkRecords() {
         </div>
 
         {loading ? (
-          <div className="space-y-3 p-5">
-            {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="h-28 animate-pulse rounded-2xl bg-stone-100" />
-            ))}
+          <div role="status" aria-label="Loading work records" className="divide-y divide-stone-100">
+            {[0, 1, 2, 3].map((i) => <WorkRecordSkeleton key={i} />)}
           </div>
         ) : error ? (
           <div className="flex min-h-[280px] flex-col items-center justify-center px-4 text-center">
@@ -739,15 +713,15 @@ export default function WorkRecords() {
               return (
                 <li
                   key={r._id}
-                  className={`relative grid gap-4 p-5 pl-6 transition hover:bg-emerald-50/30 sm:p-6 sm:pl-7 lg:grid-cols-12 lg:items-center ${
+                  className={`relative grid grid-cols-2 gap-3 p-3 pl-4 transition hover:bg-emerald-50/30 sm:p-5 sm:pl-6 xl:grid-cols-12 xl:items-center ${
                     cancelled ? "opacity-60" : ""
                   }`}
                 >
-                  <span className={`absolute inset-y-0 left-0 w-1.5 ${cancelled ? "bg-stone-300" : stripe}`} />
+                  <span className={`absolute inset-y-0 left-0 w-1 ${cancelled ? "bg-stone-300" : stripe}`} />
 
                   {/* Farmer + work */}
-                  <div className="flex min-w-0 items-start gap-3 lg:col-span-4">
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-500 text-sm font-bold text-white shadow-md">
+                  <div className="col-span-2 flex min-w-0 items-start gap-2.5 xl:col-span-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-600 to-teal-500 text-sm font-bold text-white shadow-md">
                       {initials(r.farmerName)}
                     </div>
                     <div className="min-w-0">
@@ -771,7 +745,7 @@ export default function WorkRecords() {
                   </div>
 
                   {/* Amount */}
-                  <div className="lg:col-span-3">
+                  <div className="col-span-2 min-w-0 xl:col-span-3">
                     <p className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-stone-400">
                       <Receipt size={11} />
                       Work amount
@@ -786,18 +760,18 @@ export default function WorkRecords() {
                   </div>
 
                   {/* Breakdown */}
-                  <div className="lg:col-span-3">
+                  <div className="col-span-2 min-w-0 xl:col-span-4">
                     <Breakdown work={r} />
                   </div>
 
                   {/* Actions */}
-                  <div className="flex gap-2 lg:col-span-2 lg:justify-end">
+                  <div className="col-span-2 flex gap-2 xl:col-span-2 xl:justify-end xl:flex-wrap">
                     <button
                       type="button"
                       onClick={() => openEditModal(r)}
                       disabled={active || busy}
                       title={active ? "Stop this work before editing" : "Edit work record"}
-                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-sky-50 px-3 py-2.5 text-xs font-bold text-sky-600 transition hover:bg-sky-100 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40 lg:flex-none"
+                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-sky-50 px-3 min-h-11 py-2.5 text-xs font-bold text-sky-600 transition hover:bg-sky-100 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40 xl:flex-1"
                     >
                       <Pencil size={14} />
                       Edit
@@ -808,7 +782,7 @@ export default function WorkRecords() {
                       onClick={() => askDelete(r)}
                       disabled={active || busy}
                       title={active ? "Stop this work before deleting" : "Delete work and linked payments"}
-                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-rose-50 px-3 py-2.5 text-xs font-bold text-rose-600 transition hover:bg-rose-100 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40 lg:flex-none"
+                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-rose-50 px-3 min-h-11 py-2.5 text-xs font-bold text-rose-600 transition hover:bg-rose-100 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40 xl:flex-1"
                     >
                       {deletingId === r._id ? (
                         <Loader2 size={14} className="animate-spin" />
@@ -826,7 +800,7 @@ export default function WorkRecords() {
 
         {/* Pagination */}
         {!loading && !error && filtered.length > 0 && (
-          <div className="flex flex-col gap-3 border-t border-stone-100 bg-stone-50/60 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 bg-stone-50/60 px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-stone-500">
               Showing{" "}
               <span className="font-bold text-stone-800">
@@ -835,10 +809,10 @@ export default function WorkRecords() {
               of <span className="font-bold text-stone-800">{filtered.length}</span>
             </p>
 
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => setPage((prev) => Math.max(1, prev - 1))}
+                onClick={() => setPage(Math.max(1, currentPage - 1))}
                 disabled={currentPage === 1}
                 className="inline-flex items-center gap-1 rounded-xl bg-white px-3.5 py-2 text-sm font-bold text-stone-700 ring-1 ring-stone-200 transition hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-40"
               >
@@ -850,7 +824,7 @@ export default function WorkRecords() {
               </span>
               <button
                 type="button"
-                onClick={() => setPage((prev) => Math.min(totalPages, prev + 1))}
+                onClick={() => setPage(Math.min(totalPages, currentPage + 1))}
                 disabled={currentPage === totalPages}
                 className="inline-flex items-center gap-1 rounded-xl bg-white px-3.5 py-2 text-sm font-bold text-stone-700 ring-1 ring-stone-200 transition hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-40"
               >
@@ -865,17 +839,17 @@ export default function WorkRecords() {
       {/* Edit modal */}
       {editingWork && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-stone-900/50 p-3 backdrop-blur-sm sm:p-5"
+          className="fixed inset-0 z-[100] flex items-end justify-center bg-stone-900/50 backdrop-blur-sm sm:items-center sm:p-5"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) closeEditModal();
           }}
         >
           <div
-            className="my-auto w-full max-w-xl overflow-hidden rounded-[2rem] bg-white shadow-2xl"
+            className="flex max-h-[94dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl"
             role="dialog"
             aria-modal="true"
           >
-            <div className="relative overflow-hidden bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-800 px-6 py-5 text-white">
+            <div className="relative shrink-0 overflow-hidden bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-800 px-4 py-4 sm:px-6 text-white">
               <div className="pointer-events-none absolute -right-10 -top-12 h-36 w-36 rounded-full border-[28px] border-white/5" />
               <div className="relative flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
@@ -901,8 +875,8 @@ export default function WorkRecords() {
               </div>
             </div>
 
-            <form onSubmit={handleUpdateWork}>
-              <div className="space-y-5 p-6">
+            <form onSubmit={handleUpdateWork} className="flex min-h-0 flex-1 flex-col">
+              <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
                 <div className="flex items-center gap-3 rounded-2xl bg-stone-50 p-4 ring-1 ring-stone-100">
                   <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-600 to-teal-500 text-sm font-bold text-white">
                     {initials(editingWork.farmerName)}
@@ -963,6 +937,7 @@ export default function WorkRecords() {
                     </span>
                     <input
                       type="number"
+                       inputMode="decimal"
                       name="totalMinutes"
                       min="0"
                       step="0.01"
@@ -988,6 +963,7 @@ export default function WorkRecords() {
                       />
                       <input
                         type="number"
+                       inputMode="decimal"
                         name="ratePerHour"
                         min="0"
                         step="0.01"
@@ -1050,7 +1026,7 @@ export default function WorkRecords() {
                 </div>
               </div>
 
-              <div className="flex flex-col-reverse gap-2 border-t border-stone-100 bg-stone-50/80 px-6 py-4 sm:flex-row sm:justify-end">
+              <div className="flex shrink-0 gap-2 border-t border-stone-100 bg-white px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] sm:justify-end">
                 <button
                   type="button"
                   onClick={closeEditModal}
@@ -1085,12 +1061,12 @@ export default function WorkRecords() {
       {/* Delete confirmation */}
       {deleteTarget && (
         <div
-          className="fixed inset-0 z-[110] flex items-center justify-center bg-stone-900/50 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[110] flex items-end justify-center bg-stone-900/50 backdrop-blur-sm sm:items-center sm:p-4"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget && !deletingId) setDeleteTarget(null);
           }}
         >
-          <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl" role="dialog" aria-modal="true">
+          <div className="max-h-[94dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white p-4 shadow-2xl sm:rounded-3xl sm:p-6" role="dialog" aria-modal="true">
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-100 text-rose-600">
               <Trash2 size={22} />
             </div>
@@ -1143,4 +1119,12 @@ function DeleteRow({ label, value }) {
       <span className="truncate font-bold tabular-nums text-stone-800">{value}</span>
     </div>
   );
+}
+export function WorkRecordSkeleton() {
+  return <div className="grid grid-cols-2 gap-3 p-3 pl-4 motion-safe:animate-pulse sm:p-5 xl:grid-cols-12 xl:items-center" aria-hidden="true">
+    <div className="col-span-2 flex items-center gap-3 xl:col-span-3"><div className="h-10 w-10 shrink-0 rounded-xl bg-emerald-100"/><div className="min-w-0 flex-1 space-y-2"><div className="h-4 w-28 max-w-full rounded bg-stone-200"/><div className="h-3 w-36 max-w-full rounded bg-stone-100"/><div className="h-3 w-24 rounded bg-stone-100"/></div></div>
+    <div className="col-span-2 space-y-2 xl:col-span-3"><div className="h-3 w-20 rounded bg-stone-100"/><div className="h-6 w-24 rounded bg-stone-200"/><div className="h-5 w-16 rounded-full bg-amber-100"/></div>
+    <div className="col-span-2 space-y-2 xl:col-span-4"><div className="grid grid-cols-3 gap-2">{["bg-emerald-50", "bg-sky-50", "bg-rose-50"].map(c => <div key={c} className={`space-y-2 rounded-xl p-2 ${c}`}><div className="mx-auto h-2 w-8 rounded bg-stone-200"/><div className="mx-auto h-4 w-12 max-w-full rounded bg-stone-200"/></div>)}</div><div className="h-2 rounded-full bg-stone-100"/><div className="h-2 w-24 rounded bg-stone-100"/></div>
+    <div className="col-span-2 flex gap-2 xl:col-span-2"><div className="h-11 flex-1 rounded-xl bg-sky-50"/><div className="h-11 flex-1 rounded-xl bg-rose-50"/></div>
+  </div>;
 }

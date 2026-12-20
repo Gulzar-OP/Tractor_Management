@@ -213,6 +213,8 @@ export default function PaymentPage() {
   // Work records are only needed for the Work Payment tab
   useEffect(() => {
     if (isAdvance || !farmerId) {
+      worksReq.current += 1;
+      setLoadingWorks(false);
       setWorks([]);
       setWorkId("");
       return;
@@ -270,8 +272,8 @@ export default function PaymentPage() {
   /* ---------------- validation ---------------- */
 
   const canSubmit = isAdvance
-    ? Boolean(farmerId) && amountReady && !submitting
-    : Boolean(farmerId) &&
+    ? Boolean(selectedFarmer) && amountReady && !submitting
+    : Boolean(selectedFarmer) &&
       Boolean(selectedWork) &&
       amountReady &&
       !submitting &&
@@ -465,30 +467,30 @@ export default function PaymentPage() {
     ? "focus:border-amber-500 focus:ring-amber-100"
     : "focus:border-emerald-500 focus:ring-emerald-100";
 
-  const baseInput = `w-full rounded-2xl border bg-stone-50 text-sm font-semibold text-stone-800 outline-none transition placeholder:font-normal placeholder:text-stone-400 focus:bg-white focus:ring-4 ${focusCls}`;
+  const baseInput = `w-full rounded-2xl border bg-stone-50 text-base font-semibold text-stone-800 outline-none transition placeholder:font-normal placeholder:text-stone-400 focus:bg-white focus:ring-4 ${focusCls}`;
 
   /* ---------------- render ---------------- */
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8">
+    <div className="mx-auto w-full min-w-0 max-w-6xl space-y-3 px-1 py-2 sm:space-y-5 sm:px-4 lg:p-6">
       {/* Hero */}
-      <header className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-800 p-6 text-white shadow-2xl shadow-emerald-950/20 sm:p-8">
+      <header className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-800 p-3 text-white sm:p-6">
         <div className="pointer-events-none absolute -right-16 -top-20 h-60 w-60 rounded-full border-[36px] border-white/5" />
-        <div className="relative flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
+        <div className="relative flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-4">
             <button
               type="button"
               onClick={() => navigate(-1)}
               aria-label="Go back"
-              className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10 ring-1 ring-white/20 backdrop-blur transition hover:bg-white/20"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/20 backdrop-blur transition hover:bg-white/20"
             >
               <ArrowLeft size={20} />
             </button>
             <div>
-              <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
+              <h1 className="text-lg font-extrabold tracking-tight sm:text-3xl">
                 Payments
               </h1>
-              <p className="mt-1 text-sm text-emerald-100/80">
+              <p className="mt-1 hidden text-sm text-emerald-100/80 sm:block">
                 Manage work payments and farmer advances
               </p>
             </div>
@@ -497,21 +499,22 @@ export default function PaymentPage() {
           <button
             type="button"
             onClick={handleRefresh}
+            aria-label="Refresh account"
             disabled={refreshing || !farmerId}
             className="inline-flex items-center gap-2 rounded-2xl bg-white/10 px-4 py-2.5 text-sm font-bold ring-1 ring-white/20 backdrop-blur transition hover:bg-white/20 disabled:opacity-50"
           >
             <RefreshCw size={15} className={refreshing ? "animate-spin" : ""} />
-            Refresh
+            <span className="hidden sm:inline">Refresh</span>
           </button>
         </div>
       </header>
 
       {/* Tabs */}
-      <div className="grid grid-cols-2 gap-2 rounded-3xl bg-white p-2 shadow-sm ring-1 ring-stone-900/5">
+      <div className="grid grid-cols-2 gap-1 rounded-2xl bg-white p-1 shadow-sm ring-1 ring-stone-900/5">
         <button
           type="button"
           onClick={() => switchTab("WORK_PAYMENT")}
-          className={`flex items-center justify-center gap-2 rounded-2xl px-4 py-3.5 text-sm font-extrabold transition ${
+          className={`flex items-center justify-center gap-1.5 rounded-xl px-2 py-3 text-xs font-bold sm:text-sm transition ${
             !isAdvance
               ? "bg-emerald-600 text-white shadow-lg shadow-emerald-600/25"
               : "text-stone-500 hover:bg-stone-50"
@@ -523,7 +526,7 @@ export default function PaymentPage() {
         <button
           type="button"
           onClick={() => switchTab("ADVANCE")}
-          className={`flex items-center justify-center gap-2 rounded-2xl px-4 py-3.5 text-sm font-extrabold transition ${
+          className={`flex items-center justify-center gap-1.5 rounded-xl px-2 py-3 text-xs font-bold sm:text-sm transition ${
             isAdvance
               ? "bg-amber-500 text-white shadow-lg shadow-amber-500/25"
               : "text-stone-500 hover:bg-stone-50"
@@ -534,15 +537,16 @@ export default function PaymentPage() {
         </button>
       </div>
 
-      <div className="grid items-start gap-6 lg:grid-cols-5">
+      <div className="grid min-w-0 items-start gap-3 lg:grid-cols-5 lg:gap-6">
         {/* ============ FORM ============ */}
         <form
+          id="payment-form"
           onSubmit={submit}
-          className="space-y-5 rounded-[2rem] bg-white p-6 shadow-lg shadow-stone-900/5 ring-1 ring-stone-900/5 sm:p-8 lg:col-span-3"
+          className="min-w-0 space-y-4 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-stone-900/5 sm:p-6 lg:col-span-3"
         >
           {/* Intro */}
           <div
-            className={`flex items-start gap-3 rounded-2xl p-4 ${
+            className={`flex items-start gap-2 rounded-xl p-3 ${
               isAdvance ? "bg-amber-50" : "bg-emerald-50"
             }`}
           >
@@ -610,6 +614,13 @@ export default function PaymentPage() {
             </div>
           </div>
 
+          {selectedFarmer && (
+            <div className="grid grid-cols-2 gap-2 rounded-xl bg-emerald-950 p-3 text-white lg:hidden">
+              <div className="min-w-0"><p className="text-xs text-emerald-200">Total farmer due</p><p className="break-words text-lg font-bold">{formatCurrency(farmerTotalDue)}</p></div>
+              <div className="min-w-0"><p className="text-xs text-emerald-200">Available advance</p><p className="break-words text-lg font-bold">{formatCurrency(existingAdvance)}</p></div>
+            </div>
+          )}
+
           {/* Work */}
           {!isAdvance && (
             <div>
@@ -655,7 +666,7 @@ export default function PaymentPage() {
               </div>
 
               {selectedWork && (
-                <div className="mt-3 grid grid-cols-2 gap-3 rounded-2xl bg-stone-50 p-4 ring-1 ring-stone-100 sm:grid-cols-4">
+                <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl bg-stone-50 p-3 ring-1 ring-stone-100 sm:grid-cols-4">
                   <DetailItem label="Work amount" value={formatCurrency(workTotalAmount)} />
                   <DetailItem label="Already paid" value={formatCurrency(workPaidAmount)} />
                   <DetailItem label="Remaining" value={formatCurrency(dueAmount)} color="red" />
@@ -727,7 +738,7 @@ export default function PaymentPage() {
 
           {/* Baaki maaf / Settle (sirf Work tab) */}
           {!isAdvance && selectedWork && (
-            <div className="rounded-2xl bg-emerald-50 p-4 ring-1 ring-emerald-200">
+            <div className="rounded-xl bg-emerald-50 p-3 ring-1 ring-emerald-200">
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="text-sm font-extrabold text-emerald-900">
@@ -773,7 +784,7 @@ export default function PaymentPage() {
                       <div className="relative min-w-0 flex-1">
                         <IndianRupee
                           size={15}
-                          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-emerald-700/60"
+                          className="pointer-events-none absolute left-1 top-1/2 -translate-y-1/2 text-emerald-700/60 sm:left-3"
                         />
                         <input
                           type="number"
@@ -785,7 +796,7 @@ export default function PaymentPage() {
                           onChange={(e) => setWaive(e.target.value)}
                           onWheel={(e) => e.currentTarget.blur()}
                           placeholder="0"
-                          className="w-full rounded-xl border border-emerald-200 bg-white py-2.5 pl-8 pr-2 text-center text-base font-extrabold tabular-nums text-emerald-900 outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100"
+                          className="w-full rounded-xl border border-emerald-200 bg-white py-2.5 pl-5 pr-1 text-center sm:pl-8 sm:pr-2 text-base font-extrabold tabular-nums text-emerald-900 outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100"
                         />
                       </div>
                       <StepBtn
@@ -958,47 +969,14 @@ export default function PaymentPage() {
             />
           </div>
 
-          {/* Submit */}
-          <div className="flex flex-col gap-3 pt-1 sm:flex-row">
-            <button
-              type="submit"
-              disabled={!canSubmit}
-              className={`inline-flex flex-1 items-center justify-center gap-2 rounded-2xl px-6 py-4 text-sm font-extrabold text-white shadow-lg transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 ${accentBtn}`}
-            >
-              {submitting ? (
-                <Loader2 size={17} className="animate-spin" />
-              ) : isAdvance ? (
-                <Wallet size={17} />
-              ) : (
-                <CreditCard size={17} />
-              )}
-              {submitting
-                ? "Saving..."
-                : settling
-                  ? `Settle ${formatCurrency(numericAmount)} (${formatCurrency(waivedAmount)} maaf)`
-                  : amountReady
-                  ? `${isAdvance ? "Receive" : "Save"} ${formatCurrency(numericAmount)}`
-                  : isAdvance
-                    ? "Receive Advance"
-                    : "Save Work Payment"}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => navigate(-1)}
-              disabled={submitting}
-              className="rounded-2xl bg-stone-100 px-6 py-4 text-sm font-bold text-stone-600 transition hover:bg-stone-200 disabled:opacity-50"
-            >
-              Cancel
-            </button>
-          </div>
         </form>
 
         {/* ============ SIDE PANEL ============ */}
-        <aside className="space-y-4 lg:sticky lg:top-6 lg:col-span-2">
+        <aside className="min-w-0 space-y-3 lg:col-span-2">
           {/* Farmer summary */}
+          <div className="hidden lg:block">
           {selectedFarmer ? (
-            <div className="rounded-[2rem] bg-white p-6 shadow-lg shadow-stone-900/5 ring-1 ring-stone-900/5">
+            <div className="rounded-2xl bg-white p-4 shadow-sm shadow-stone-900/5 ring-1 ring-stone-900/5">
               <div className="flex items-center gap-3">
                 <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-500 font-bold text-white shadow-md">
                   {getInitials(getFarmerName(selectedFarmer))}
@@ -1030,9 +1008,11 @@ export default function PaymentPage() {
             </div>
           )}
 
+          </div>
+
           {/* Preview: advance */}
           {isAdvance && selectedFarmer && amountReady && (
-            <div className="rounded-[2rem] bg-gradient-to-br from-amber-400 to-orange-400 p-6 text-white shadow-lg shadow-amber-500/20">
+            <div className="rounded-2xl bg-gradient-to-br from-amber-700 to-orange-700 p-4 text-white shadow-lg shadow-amber-500/20">
               <div className="flex items-center gap-2 text-sm font-bold">
                 <Wallet size={17} />
                 Advance Summary
@@ -1070,7 +1050,7 @@ export default function PaymentPage() {
 
           {/* Preview: work payment */}
           {!isAdvance && selectedWork && amountReady && (
-            <div className="rounded-[2rem] bg-white p-6 shadow-lg shadow-stone-900/5 ring-1 ring-stone-900/5">
+            <div className="rounded-2xl bg-white p-4 shadow-sm shadow-stone-900/5 ring-1 ring-stone-900/5">
               <div className="flex items-center gap-2 text-sm font-extrabold text-stone-800">
                 <TrendingUp size={17} className="text-emerald-600" />
                 Payment Breakdown
@@ -1110,6 +1090,41 @@ export default function PaymentPage() {
               </p>
             </div>
           )}
+          {/* Submit */}
+          <div className="flex flex-col gap-2 rounded-2xl bg-white p-3 ring-1 ring-stone-200">
+            <button
+              type="submit"
+              form="payment-form"
+              disabled={!canSubmit}
+              className={`inline-flex flex-1 items-center justify-center gap-2 rounded-2xl px-6 py-4 text-sm font-extrabold text-white shadow-lg transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 ${accentBtn}`}
+            >
+              {submitting ? (
+                <Loader2 size={17} className="animate-spin" />
+              ) : isAdvance ? (
+                <Wallet size={17} />
+              ) : (
+                <CreditCard size={17} />
+              )}
+              {submitting
+                ? "Saving..."
+                : settling
+                  ? `Settle ${formatCurrency(numericAmount)} (${formatCurrency(waivedAmount)} maaf)`
+                  : amountReady
+                  ? `${isAdvance ? "Receive" : "Save"} ${formatCurrency(numericAmount)}`
+                  : isAdvance
+                    ? "Receive Advance"
+                    : "Save Work Payment"}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate(-1)}
+              disabled={submitting}
+              className="rounded-2xl bg-stone-100 px-6 py-4 text-sm font-bold text-stone-600 transition hover:bg-stone-200 disabled:opacity-50"
+            >
+              Cancel
+            </button>
+          </div>
         </aside>
       </div>
 
@@ -1145,7 +1160,7 @@ function StepBtn({ onClick, disabled, children }) {
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="h-10 shrink-0 rounded-xl bg-white px-3 text-xs font-extrabold text-emerald-700 ring-1 ring-emerald-200 transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-40"
+      className="h-11 shrink-0 rounded-xl bg-white px-1.5 sm:px-3 text-xs font-extrabold text-emerald-700 ring-1 ring-emerald-200 transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-40"
     >
       {children}
     </button>
@@ -1162,7 +1177,7 @@ function QuickChip({ tone = "stone", onClick, children }) {
     <button
       type="button"
       onClick={onClick}
-      className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${tones[tone]}`}
+      className={`rounded-full px-3.5 py-2.5 text-xs font-bold transition ${tones[tone]}`}
     >
       {children}
     </button>
@@ -1212,7 +1227,7 @@ function BreakdownRow({ label, value, color = "default", bold = false }) {
     amber: "text-amber-700",
   };
   return (
-    <div className="flex items-center justify-between gap-3">
+    <div className="flex flex-wrap items-center justify-between gap-2">
       <span className="text-stone-500">{label}</span>
       <span className={`tabular-nums ${colors[color]} ${bold ? "font-extrabold" : "font-bold"}`}>
         {value}
@@ -1223,7 +1238,7 @@ function BreakdownRow({ label, value, color = "default", bold = false }) {
 
 function PreviewRow({ label, value, bold = false }) {
   return (
-    <div className="flex items-center justify-between gap-3">
+    <div className="flex flex-wrap items-center justify-between gap-2">
       <span className="text-white/85">{label}</span>
       <span className={`tabular-nums ${bold ? "text-lg font-extrabold" : "font-bold"}`}>
         {value}

@@ -179,7 +179,7 @@ function StatTile({
   };
 
   return (
-    <div className="min-w-0 rounded-2xl bg-white p-4 shadow-lg shadow-slate-900/5 ring-1 ring-slate-900/5">
+    <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
       <div className="flex min-w-0 items-center gap-2">
         <span
           className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${tones[tone]}`}
@@ -187,13 +187,13 @@ function StatTile({
           <Icon size={16} />
         </span>
 
-        <span className="truncate text-[11px] font-semibold uppercase tracking-wide text-slate-400 sm:text-xs">
+        <span className="break-words text-xs font-medium text-slate-600">
           {label}
         </span>
       </div>
 
       <p
-        className={`mt-3 break-words text-xl font-bold tabular-nums sm:text-2xl ${valueTones[tone]}`}
+        className={`mt-2 break-words text-lg font-bold tabular-nums sm:text-2xl ${valueTones[tone]}`}
       >
         {value}
       </p>
@@ -430,7 +430,7 @@ function FarmerProfileForm({ farmer, farmerId, onSave, onCancel }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="farmer-profile-heading"
-        className="flex max-h-[94vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[2rem] bg-white shadow-2xl shadow-black/30 sm:max-h-[90vh] sm:rounded-[2rem]"
+        className="flex max-h-[94dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[2rem] bg-white shadow-2xl shadow-black/30 sm:max-h-[90dvh] sm:rounded-[2rem]"
         style={{ animation: "fd-pop 0.22s ease-out" }}
       >
         {/* Header */}
@@ -635,7 +635,7 @@ function StepBtn({ onClick, disabled, children }) {
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="h-10 shrink-0 rounded-xl bg-white px-3 text-xs font-extrabold text-emerald-700 ring-1 ring-emerald-200 transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-40"
+      className="h-11 shrink-0 rounded-xl bg-white px-2 text-xs font-extrabold text-emerald-700 ring-1 ring-emerald-200 transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-40"
     >
       {children}
     </button>
@@ -768,7 +768,7 @@ function PayAllDialog({ farmer, dueWorks, onClose, onDone }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="pay-all-heading"
-        className="flex max-h-[94vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[2rem] bg-white shadow-2xl shadow-black/30 sm:max-h-[90vh] sm:rounded-[2rem]"
+        className="flex max-h-[94dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[2rem] bg-white shadow-2xl shadow-black/30 sm:max-h-[90dvh] sm:rounded-[2rem]"
         style={{ animation: "fd-pop 0.22s ease-out" }}
       >
         {/* Header */}
@@ -803,7 +803,7 @@ function PayAllDialog({ farmer, dueWorks, onClose, onDone }) {
 
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-          <fieldset disabled={saving} className="m-0 min-w-0 space-y-5 border-0 px-6 py-6 sm:px-8">
+          <fieldset disabled={saving} className="m-0 min-w-0 space-y-5 border-0 px-4 py-4 sm:px-8">
             {/* Total due */}
             <div className="rounded-2xl bg-rose-50 p-4 ring-1 ring-rose-100">
               <p className="text-xs font-bold uppercase tracking-wide text-rose-600">
@@ -1028,7 +1028,7 @@ function PayAllDialog({ farmer, dueWorks, onClose, onDone }) {
               <span className="mb-2 block text-xs font-bold uppercase tracking-wide text-stone-400">
                 Payment method
               </span>
-              <div className="grid grid-cols-4 gap-2">
+              <div className="grid grid-cols-2 gap-2 min-[360px]:grid-cols-4">
                 {PAY_METHODS.map(({ id, label, icon: Icon }) => {
                   const active = method === id;
                   return (
@@ -1689,28 +1689,7 @@ export default function FarmerDetails() {
   /* ---------- Loading ---------- */
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-stone-50">
-        <div className="h-64 animate-pulse bg-emerald-900/80" />
-
-        <div className="mx-auto -mt-12 max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-            {[...Array(8)].map((_, i) => (
-              <div
-                key={i}
-                className="h-28 animate-pulse rounded-2xl bg-white shadow"
-              />
-            ))}
-          </div>
-
-          <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
-            <div className="h-96 animate-pulse rounded-3xl bg-white shadow" />
-
-            <div className="h-96 animate-pulse rounded-3xl bg-white shadow" />
-          </div>
-        </div>
-      </div>
-    );
+    return <FarmerDetailsSkeleton />;
   }
 
   /* ---------- Not Found ---------- */
@@ -1747,142 +1726,45 @@ export default function FarmerDetails() {
   /* ---------- Main ---------- */
 
   return (
-    <div className="min-h-screen bg-stone-50 pb-12">
-      {/* HERO */}
-
-      <section className="relative overflow-hidden bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-700 pb-20 pt-6">
-        <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full border-[40px] border-white/5" />
-
-        <div className="pointer-events-none absolute -bottom-32 left-1/3 h-72 w-72 rounded-full border-[40px] border-white/5" />
-
-        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <button
-            onClick={() => navigate("/farmers")}
-            className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-sm font-medium text-emerald-50 backdrop-blur transition hover:bg-white/20"
-          >
-            <ArrowLeft size={15} />
-            All Farmers
-          </button>
-
-          <div className="mt-6 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-            <div className="flex min-w-0 items-center gap-4 sm:gap-5">
-              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-white text-xl font-extrabold text-emerald-800 shadow-2xl shadow-black/20 sm:h-20 sm:w-20 sm:rounded-3xl sm:text-2xl">
-                {initials || <User />}
-              </div>
-
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-3">
-                  <h1 className="break-words text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-                    {farmer.name || "Unnamed Farmer"}
-                  </h1>
-
-                  <Badge status={status} />
-                </div>
-
-                <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-emerald-100/90">
-                  <span className="inline-flex items-center gap-1.5">
-                    <MapPin size={14} />
-                    {farmer.village || "Village not available"}
-                  </span>
-
-                  <span className="inline-flex items-center gap-1.5">
-                    <Phone size={14} />
-                    {farmer.phone || "-"}
-                  </span>
-
-                  <span className="inline-flex items-center gap-1.5">
-                    <Calendar size={14} />
-                    Last work: {formatDate(lastWorkDate)}
-                  </span>
-                </div>
-              </div>
+    <div className="min-h-screen min-w-0 bg-slate-50 pb-8">
+      <div className="mx-auto w-full min-w-0 max-w-7xl px-3 pt-3 sm:px-6 sm:pt-6 lg:px-8">
+        <header className="mb-4 flex items-center justify-between gap-3">
+          <button type="button" onClick={() => navigate("/farmers")} className="flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-600"><ArrowLeft size={19}/> Farmers</button>
+          <span className="text-xs font-semibold text-slate-500">Farmer details</span>
+        </header>
+        <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
+          <div className="flex items-center gap-3">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-lg font-bold text-emerald-800">{initials || <User/>}</div>
+            <div className="min-w-0 flex-1">
+              <h1 className="break-words text-lg font-bold text-slate-900 sm:text-2xl">{farmer.name || "Unnamed Farmer"}</h1>
+              <p className="flex items-center gap-1 break-words text-sm text-slate-500"><MapPin size={14} className="shrink-0"/> {farmer.village || "Village not available"}</p>
             </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              {canEditProfile && !isEditingProfile && (
-                <button
-                  type="button"
-                  onClick={() => setEditingFarmerId(farmerId)}
-                  className="inline-flex items-center gap-2 rounded-2xl bg-white/10 px-4 py-3 text-sm font-bold text-white ring-1 ring-white/25 transition hover:bg-white/20"
-                >
-                  <Pencil size={16} />
-                  Edit details
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={downloadStatement}
-                disabled={Boolean(pdfBusy)}
-                className="inline-flex items-center justify-center gap-2 rounded-2xl bg-white/10 px-4 py-3 text-sm font-bold text-white ring-1 ring-white/25 backdrop-blur transition hover:bg-white/20 disabled:opacity-60"
-              >
-                {pdfBusy === "download" ? (
-                  <Loader2 size={16} className="animate-spin" />
-                ) : (
-                  <FileDown size={16} />
-                )}
-                {pdfBusy === "download" ? "Preparing..." : "PDF"}
-              </button>
-
-              {canNativeShare && (
-                <button
-                  type="button"
-                  onClick={shareStatement}
-                  disabled={Boolean(pdfBusy)}
-                  className="inline-flex items-center justify-center gap-2 rounded-2xl bg-white/10 px-4 py-3 text-sm font-bold text-white ring-1 ring-white/25 backdrop-blur transition hover:bg-white/20 disabled:opacity-60"
-                >
-                  {pdfBusy === "share" ? (
-                    <Loader2 size={16} className="animate-spin" />
-                  ) : (
-                    <Share2 size={16} />
-                  )}
-                  Share
-                </button>
-              )}
-
-              {whatsAppNumber && (
-                <button
-                  type="button"
-                  onClick={sendToFarmer}
-                  disabled={Boolean(pdfBusy)}
-                  title={`Send statement to ${farmer.phone}`}
-                  className="inline-flex items-center justify-center gap-2 rounded-2xl bg-emerald-400 px-4 py-3 text-sm font-extrabold text-emerald-950 shadow-lg shadow-black/20 transition hover:bg-emerald-300 disabled:opacity-60"
-                >
-                  {pdfBusy === "send" ? (
-                    <Loader2 size={16} className="animate-spin" />
-                  ) : (
-                    <Send size={16} />
-                  )}
-                  {pdfBusy === "send" ? "Preparing..." : "Send to farmer"}
-                </button>
-              )}
-
-              {payableDue > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setPayAllOpen(true)}
-                  className="inline-flex items-center justify-center gap-2 rounded-2xl bg-amber-400 px-5 py-3 text-sm font-extrabold text-amber-950 shadow-xl shadow-black/20 transition hover:bg-amber-300 active:scale-[0.98]"
-                >
-                  <Wallet size={17} />
-                  Pay all dues
-                </button>
-              )}
-
-              {dueAmount > 0 && (
-                <button
-                  onClick={handleRecordPayment}
-                  className="inline-flex items-center justify-center gap-2 rounded-2xl bg-white px-5 py-3 text-sm font-bold text-emerald-800 shadow-xl shadow-black/20 transition hover:bg-emerald-50 active:scale-[0.98]"
-                >
-                  <CreditCard size={17} />
-                  Record Payment
-                </button>
-              )}
-            </div>
+            {canEditProfile && !isEditingProfile && <button type="button" aria-label="Edit farmer details" onClick={() => setEditingFarmerId(farmerId)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700"><Pencil size={18}/></button>}
           </div>
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-500">
+            <Badge status={status}/><span>{farmer.phone || "No phone"}</span><span>Last work: {formatDate(lastWorkDate)}</span>
+          </div>
+        </section>
+        <section className="mt-3 rounded-3xl bg-emerald-950 p-5 text-white sm:p-7">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0"><p className="text-sm text-emerald-200">Outstanding balance</p><p className="mt-1 break-words text-3xl font-bold tabular-nums sm:text-4xl">{formatCurrency(dueAmount)}</p></div>
+            <span className="rounded-full bg-white/10 px-3 py-2 text-xs">{paidPercent}% settled</span>
+          </div>
+          <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/15"><div className="h-full rounded-full bg-emerald-400" style={{width: `${paidPercent}%`}}/></div>
+          <div className="mt-4 grid grid-cols-2 gap-3 border-t border-white/15 pt-4">
+            <div className="min-w-0"><p className="text-xs text-emerald-200">Total billed</p><p className="break-words text-lg font-semibold">{formatCurrency(billedAmount)}</p></div>
+            <div className="min-w-0"><p className="text-xs text-emerald-200">Total settled</p><p className="break-words text-lg font-semibold">{formatCurrency(settledAmount)}</p></div>
+          </div>
+          <div className="mt-5 grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 sm:flex">
+            {dueAmount > 0 && <button type="button" onClick={handleRecordPayment} className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-white px-3 text-sm font-bold text-emerald-950"><CreditCard size={17}/> Record payment</button>}
+            {payableDue > 0 && <button type="button" onClick={() => setPayAllOpen(true)} className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-emerald-800 px-3 text-sm font-bold text-white ring-1 ring-white/20"><Wallet size={17}/> Pay all dues</button>}
+          </div>
+        </section>
+        <div className="my-3 flex flex-wrap gap-2">
+          {[{label:"PDF",kind:"download",icon:FileDown,action:downloadStatement,show:true},{label:"Share",kind:"share",icon:Share2,action:shareStatement,show:canNativeShare},{label:"Send to farmer",kind:"send",icon:Send,action:sendToFarmer,show:Boolean(whatsAppNumber)}].filter(item=>item.show).map(({label,kind,icon:Icon,action})=>(
+            <button key={kind} type="button" onClick={action} disabled={Boolean(pdfBusy)} className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 disabled:opacity-50 sm:flex-none">{pdfBusy===kind?<Loader2 size={17} className="animate-spin"/>:<Icon size={17}/>} {label}</button>
+          ))}
         </div>
-      </section>
-
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {isEditingProfile && (
           <FarmerProfileForm
             key={farmerId}
@@ -1925,7 +1807,7 @@ export default function FarmerDetails() {
 
         {/* STAT STRIP */}
 
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 lg:gap-4">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4 sm:gap-3">
           <StatTile
             icon={Layers}
             label="Works"
@@ -1984,11 +1866,11 @@ export default function FarmerDetails() {
 
         {/* BODY */}
 
-        <div className="mt-8 grid items-start gap-6 lg:grid-cols-[1fr_340px]">
+        <div className="mt-5 grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
           {/* WORK RECORDS */}
 
           <section className="min-w-0 overflow-hidden rounded-3xl bg-white shadow-lg shadow-slate-900/5 ring-1 ring-slate-900/5">
-            <div className="border-b border-slate-100 p-5 sm:p-6">
+            <div className="border-b border-slate-100 p-3 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="text-lg font-bold text-slate-900">
@@ -2008,8 +1890,8 @@ export default function FarmerDetails() {
 
               {/* DATE FILTER */}
 
-              <div className="mt-4 flex flex-wrap items-center gap-2 rounded-2xl bg-slate-50 p-2">
-                <div className="flex min-w-0 items-center gap-2 rounded-xl bg-white px-3 py-2 ring-1 ring-slate-200 focus-within:ring-2 focus-within:ring-emerald-400">
+              <div className="mt-4 grid grid-cols-2 items-center gap-2 rounded-xl bg-slate-50 p-2">
+                <div className="flex min-w-0 items-center gap-1 rounded-xl bg-white px-2 py-3 ring-1 ring-slate-200 focus-within:ring-2 focus-within:ring-emerald-400">
                   <Calendar
                     size={14}
                     className="shrink-0 text-slate-400"
@@ -2025,11 +1907,9 @@ export default function FarmerDetails() {
                   />
                 </div>
 
-                <span className="text-xs font-medium text-slate-400">
-                  to
-                </span>
+                
 
-                <div className="flex min-w-0 items-center gap-2 rounded-xl bg-white px-3 py-2 ring-1 ring-slate-200 focus-within:ring-2 focus-within:ring-emerald-400">
+                <div className="flex min-w-0 items-center gap-1 rounded-xl bg-white px-2 py-3 ring-1 ring-slate-200 focus-within:ring-2 focus-within:ring-emerald-400">
                   <Calendar
                     size={14}
                     className="shrink-0 text-slate-400"
@@ -2119,7 +1999,7 @@ export default function FarmerDetails() {
                   return (
                     <div
                       key={work._id || index}
-                      className="relative flex flex-col gap-4 p-5 pl-6 transition hover:bg-emerald-50/40 sm:p-6 sm:pl-7 lg:flex-row lg:items-center"
+                      className="relative flex min-w-0 flex-col gap-3 p-3 pl-4 sm:p-5 sm:pl-6"
                     >
                       {/* STATUS STRIPE */}
 
@@ -2185,8 +2065,8 @@ export default function FarmerDetails() {
 
                       {/* MIDDLE: FINANCIAL DETAILS */}
 
-                      <div className="w-full lg:w-64 lg:shrink-0">
-                        <div className="grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
+                      <div className="w-full min-w-0 rounded-xl bg-slate-50 p-3">
+                        <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
                           <div>
                             <p className="text-slate-400">
                               Total
@@ -2262,7 +2142,7 @@ export default function FarmerDetails() {
 
                       {/* RIGHT: ACTION */}
 
-                      <div className="w-full lg:w-28 lg:shrink-0">
+                      <div className="w-full sm:w-auto sm:self-end">
                         {isPaid ? (
                           <div className="flex items-center justify-center gap-1.5 rounded-xl bg-emerald-50 px-3 py-2.5 text-xs font-bold text-emerald-600">
                             <CheckCircle2 size={14} />
@@ -2271,7 +2151,7 @@ export default function FarmerDetails() {
                         ) : (
                           <button
                             onClick={() => handlePayClick(work)}
-                            className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2.5 text-xs font-bold text-white shadow-md shadow-emerald-600/20 transition hover:bg-emerald-700 active:scale-[0.97]"
+                            className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white shadow-md shadow-emerald-600/20 transition hover:bg-emerald-700 active:scale-[0.97]"
                           >
                             <CreditCard size={14} />
                             Pay Now
@@ -2310,7 +2190,7 @@ export default function FarmerDetails() {
 
           {/* SIDEBAR */}
 
-          <aside className="space-y-6 lg:sticky lg:top-6">
+          <aside className="min-w-0 space-y-4">
             {/* TOTAL WORK TIME OVERVIEW */}
 
             <div className="rounded-3xl bg-gradient-to-br from-orange-500 to-amber-400 p-6 text-white shadow-lg shadow-orange-500/20">
@@ -2633,7 +2513,7 @@ export default function FarmerDetails() {
           }}
         >
           <div
-            className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl"
+            className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl bg-white p-4 shadow-2xl sm:p-6"
             role="dialog"
             aria-modal="true"
           >
@@ -2728,6 +2608,54 @@ export default function FarmerDetails() {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+/* ---------- Responsive loading skeleton ---------- */
+function FarmerDetailsSkeleton() {
+  const Bar = ({ className = "" }) => (
+    <div className={`rounded-md bg-slate-200 ${className}`} />
+  );
+  return (
+    <div role="status" aria-busy="true" className="min-h-screen min-w-0 bg-slate-50 pb-8">
+      <span className="sr-only">Loading farmer details...</span>
+      <div aria-hidden="true" className="mx-auto w-full max-w-7xl px-3 pt-3 motion-safe:animate-pulse sm:px-6 sm:pt-6 lg:px-8">
+        <div className="mb-4 flex h-11 items-center justify-between">
+          <Bar className="h-4 w-24" /><Bar className="h-3 w-20" />
+        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
+          <div className="flex items-center gap-3">
+            <div className="h-12 w-12 shrink-0 rounded-full bg-emerald-100" />
+            <div className="min-w-0 flex-1 space-y-2"><Bar className="h-5 w-3/4 max-w-48" /><Bar className="h-3 w-1/2 max-w-32" /></div>
+            <Bar className="h-11 w-11 shrink-0 !rounded-xl" />
+          </div>
+          <div className="mt-3 flex flex-wrap gap-3"><Bar className="h-5 w-14 !rounded-full" /><Bar className="h-4 w-24" /><Bar className="h-4 w-28" /></div>
+        </div>
+        <div className="mt-3 rounded-3xl bg-emerald-950 p-5 sm:p-7">
+          <div className="flex items-start justify-between gap-3">
+            <div className="space-y-3"><div className="h-4 w-32 rounded bg-white/20" /><div className="h-9 w-36 rounded-lg bg-white/25" /></div>
+            <div className="h-8 w-20 rounded-full bg-white/10" />
+          </div>
+          <div className="mt-4 h-1.5 rounded-full bg-white/15" />
+          <div className="mt-4 grid grid-cols-2 gap-3 border-t border-white/15 pt-4">
+            {[0,1].map(i => <div key={i} className="space-y-2"><div className="h-3 w-20 rounded bg-white/15" /><div className="h-6 w-24 max-w-full rounded bg-white/25" /></div>)}
+          </div>
+          <div className="mt-5 grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 sm:flex">
+            <div className="h-12 rounded-xl bg-white/80 sm:w-44" /><div className="h-12 rounded-xl bg-white/15 sm:w-40" />
+          </div>
+        </div>
+        <div className="my-3 flex gap-2">{[0,1,2].map(i => <div key={i} className="flex h-11 flex-1 items-center justify-center rounded-xl border border-slate-200 bg-white sm:flex-none sm:px-6"><Bar className="h-3 w-12" /></div>)}</div>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 xl:grid-cols-4">
+          {Array.from({length:7}, (_,i) => <div key={i} className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4"><div className="flex items-center gap-2"><div className="h-8 w-8 shrink-0 rounded-xl bg-emerald-50" /><Bar className="h-3 w-20 max-w-full" /></div><Bar className="mt-2 h-6 w-24 max-w-full" />{i>1 && i!==4 && <Bar className="mt-2 h-3 w-20 max-w-full" />}</div>)}
+        </div>
+        <div className="mt-5 grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
+          <div className="overflow-hidden rounded-3xl border border-slate-100 bg-white">
+            <div className="border-b border-slate-100 p-3 sm:p-5"><Bar className="h-5 w-32" /><Bar className="mt-2 h-3 w-48 max-w-full" /><div className="mt-4 grid grid-cols-2 gap-2">{[0,1].map(i=><Bar key={i} className="h-11 !rounded-xl" />)}</div></div>
+            {[0,1,2].map(i=><div key={i} className="space-y-3 border-b border-slate-100 p-3 sm:p-5"><div className="flex gap-3"><div className="h-12 w-12 shrink-0 rounded-2xl bg-emerald-100" /><div className="flex-1 space-y-2"><Bar className="h-4 w-32 max-w-full" /><Bar className="h-3 w-24" /><Bar className="h-3 w-40 max-w-full" /></div></div><div className="grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-3 sm:grid-cols-4">{[0,1,2,3].map(j=><div key={j} className="space-y-2"><Bar className="h-3 w-12" /><Bar className="h-4 w-16" /></div>)}</div><Bar className="h-10 w-full !rounded-xl" /></div>)}
+          </div>
+          <div className="space-y-4"><div className="space-y-4 rounded-3xl border border-slate-100 bg-white p-5"><Bar className="h-5 w-36" />{[0,1,2].map(i=><Bar key={i} className="h-4 w-4/5" />)}</div><div className="rounded-3xl border border-slate-100 bg-white p-5"><Bar className="h-5 w-36" /><div className="mx-auto my-5 h-36 w-36 rounded-full border-[12px] border-slate-200" /><Bar className="h-4 w-full" /></div></div>
+        </div>
+      </div>
     </div>
   );
 }

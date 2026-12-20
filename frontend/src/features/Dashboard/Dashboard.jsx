@@ -3,8 +3,6 @@ import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import {
-  IndianRupee,
-  TrendingUp,
   AlertCircle,
   Users as UsersIcon,
   ClipboardCheck,
@@ -15,7 +13,6 @@ import {
   Wallet,
   Receipt,
   RefreshCw,
-  CalendarDays,
 } from "lucide-react";
 import { getAllFarmers } from "../../redux/slice/farmerSlice";
 
@@ -209,11 +206,6 @@ export default function Dashboard() {
     return monthlyIncomeData.find((m) => m.key === key)?.income || 0;
   }, [monthlyIncomeData]);
 
-  const sparkValues = useMemo(
-    () => monthlyIncomeData.slice(-6).map((m) => m.income),
-    [monthlyIncomeData]
-  );
-
   const expenseBreakdown = useMemo(() => {
     const map = {};
 
@@ -292,158 +284,56 @@ export default function Dashboard() {
   }
 
   /* ---------------- Main ---------------- */
-
   return (
-    <div className="space-y-6">
-      {/* Top row: hero + dues */}
-      <div className="grid gap-6 lg:grid-cols-3">
-        {/* Hero */}
-        <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-800 p-6 text-white shadow-2xl shadow-emerald-950/20 sm:p-8 lg:col-span-2">
-          <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full border-[44px] border-white/5" />
-          <div className="pointer-events-none absolute -bottom-28 left-1/4 h-64 w-64 rounded-full bg-emerald-400/10 blur-3xl" />
-
-          <div className="relative flex h-full flex-col justify-between gap-8">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <p className="text-sm font-medium text-emerald-200/80">
-                  {getGreeting()}
-                  {userName ? `, ${userName.split(" ")[0]}` : ""} 👋
-                </p>
-                <h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">
-                  Here&apos;s your tractor business today
-                </h1>
-              </div>
-
-              <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-emerald-50 ring-1 ring-white/15 backdrop-blur">
-                <CalendarDays size={14} />
-                {todayLabel}
-              </span>
-            </div>
-
-            <div className="flex flex-wrap items-end justify-between gap-6">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-200/70">
-                  Today&apos;s income
-                </p>
-                <p className="mt-2 text-5xl font-extrabold tabular-nums tracking-tight sm:text-6xl">
-                  {inr(stats.todaysIncome)}
-                </p>
-                <p className="mt-2 text-sm text-emerald-100/80">
-                  from {stats.todaysWorks} work{stats.todaysWorks === 1 ? "" : "s"} today
-                </p>
-              </div>
-
-              <div className="flex items-end gap-5">
-                <div className="text-right">
-                  <p className="flex items-center justify-end gap-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-200/70">
-                    <TrendingUp size={13} />
-                    This month
-                  </p>
-                  <p className="mt-1 text-2xl font-extrabold tabular-nums">
-                    {inr(currentMonthIncome)}
-                  </p>
-                </div>
-                <Sparkline values={sparkValues} />
-              </div>
+    <main className="mx-auto w-full min-w-0 max-w-7xl space-y-4 sm:space-y-6">
+      <header className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-xs font-medium text-stone-500 sm:text-sm">{todayLabel}</p>
+          <h1 className="mt-1 break-words text-xl font-bold tracking-tight text-stone-900 sm:text-3xl">
+            {getGreeting()}{userName ? `, ${userName.split(" ")[0]}` : ""}
+          </h1>
+          <p className="mt-1 text-xs text-stone-500 sm:text-sm">Your tractor business overview</p>
+        </div>
+        <button type="button" onClick={fetchDashboard} aria-label="Refresh dashboard" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-emerald-700 ring-1 ring-stone-200 hover:bg-emerald-50">
+          <RefreshCw size={18} />
+        </button>
+      </header>
+      <div className="grid min-w-0 gap-3 lg:grid-cols-3 lg:gap-5">
+        <section className="relative min-w-0 overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-950 to-emerald-800 p-4 text-white sm:p-6 lg:col-span-2">
+          <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full border-[32px] border-white/5" />
+          <div className="relative">
+            <p className="flex items-center gap-2 text-sm font-medium text-emerald-100"><Wallet size={16} /> Today's income</p>
+            <p className="mt-2 break-words text-3xl font-bold tracking-tight tabular-nums sm:text-5xl">{inr(stats.todaysIncome)}</p>
+            <p className="mt-1 text-xs text-emerald-100/80">From {stats.todaysWorks} works today</p>
+            <div className="mt-4 grid grid-cols-2 gap-3 border-t border-white/15 pt-4">
+              <div className="min-w-0"><p className="text-xs text-emerald-100/80">This month billed</p><p className="mt-1 break-words text-lg font-bold tabular-nums sm:text-2xl">{inr(currentMonthIncome)}</p></div>
+              <div className="min-w-0 border-l border-white/15 pl-3"><p className="text-xs text-emerald-100/80">Total collected</p><p className="mt-1 break-words text-lg font-bold tabular-nums sm:text-2xl">{inr(stats.totalPaid)}</p></div>
             </div>
           </div>
         </section>
-
-        {/* Dues */}
-        <section className="flex flex-col justify-between rounded-[2rem] bg-white p-6 shadow-lg shadow-stone-900/5 ring-1 ring-stone-900/5 sm:p-8">
-          <div>
-            <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-2 rounded-full bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-600">
-                <AlertCircle size={14} />
-                Outstanding
-              </span>
-              <span className="text-xs font-semibold text-stone-400">
-                {stats.pendingPayments} pending
-              </span>
-            </div>
-
-            <p className="mt-5 text-4xl font-extrabold tabular-nums tracking-tight text-stone-900">
-              {inr(stats.totalDue)}
-            </p>
-            <p className="mt-1 text-sm text-stone-500">Total due from farmers</p>
-
-            <div className="mt-6">
-              <div className="flex items-center justify-between text-xs font-semibold">
-                <span className="text-stone-500">Collected</span>
-                <span className="text-emerald-600">{collectedPercent}%</span>
-              </div>
-              <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-stone-100">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-emerald-600 transition-all duration-700"
-                  style={{ width: `${collectedPercent}%` }}
-                />
-              </div>
-              <p className="mt-2 text-xs text-stone-400">
-                {inr(stats.totalPaid)} of {inr(stats.totalBilled)} billed
-              </p>
-            </div>
-          </div>
-
-          <button
-            onClick={() => navigate("/payments")}
-            className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-stone-900 px-4 py-3.5 text-sm font-bold text-white transition hover:bg-stone-700 active:scale-[0.98]"
-          >
-            Collect payments
-            <ArrowRight size={16} />
-          </button>
+        <section className="min-w-0 rounded-2xl bg-white p-4 ring-1 ring-stone-200 sm:p-6">
+          <div className="flex items-center justify-between gap-2"><p className="flex items-center gap-1.5 text-sm font-semibold text-rose-600"><AlertCircle size={16}/> Outstanding dues</p><span className="text-xs text-stone-500">{stats.pendingPayments} pending</span></div>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><p className="min-w-0 break-words text-2xl font-bold tabular-nums text-stone-900 sm:text-3xl">{inr(stats.totalDue)}</p><button type="button" onClick={() => navigate("/payments")} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-emerald-700 px-3 text-xs font-semibold text-white hover:bg-emerald-800">Collect <ArrowRight size={15}/></button></div>
+          <div className="mt-4 flex justify-between text-xs text-stone-500"><span>Payment collection</span><span className="font-bold text-emerald-700">{collectedPercent}%</span></div>
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-stone-100"><div className="h-full rounded-full bg-emerald-500" style={{width: `${collectedPercent}%`}} /></div>
+          <p className="mt-2 text-xs text-stone-500">{inr(stats.totalPaid)} of {inr(stats.totalBilled)} billed</p>
         </section>
       </div>
-
-      {/* KPI tiles */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <KpiTile
-          icon={UsersIcon}
-          label="Total Farmers"
-          value={stats.totalFarmers}
-          tone="emerald"
-          onClick={() => navigate("/farmers")}
-        />
-        <KpiTile
-          icon={ClipboardCheck}
-          label="Today's Works"
-          value={stats.todaysWorks}
-          tone="sky"
-        />
-        <KpiTile
-          icon={Receipt}
-          label="Total Billed"
-          value={inr(stats.totalBilled)}
-          tone="violet"
-        />
-        <KpiTile
-          icon={Clock}
-          label="Pending Payments"
-          value={stats.pendingPayments}
-          tone="amber"
-          onClick={() => navigate("/payments")}
-        />
+      <section className="grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-4" aria-label="Business statistics">
+        <KpiTile icon={UsersIcon} label="Farmers served" value={stats.totalFarmers} tone="emerald" onClick={() => navigate("/farmers")} />
+        <KpiTile icon={ClipboardCheck} label="Today's works" value={stats.todaysWorks} tone="sky" />
+        <KpiTile icon={Receipt} label="Total billed" value={inr(stats.totalBilled)} tone="violet" />
+        <KpiTile icon={Clock} label="Pending payments" value={stats.pendingPayments} tone="amber" onClick={() => navigate("/payments")} />
+      </section>
+      <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-3 xl:gap-6">
+        <div className="min-w-0 xl:order-2"><QuickActions /></div>
+        <div className="min-w-0 overflow-x-auto xl:order-1 xl:col-span-2"><RecentWorkTable records={works} inr={inr} /></div>
       </div>
-
-      {/* Charts */}
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-        <div className="xl:col-span-2">
-          <MonthlyChart data={monthlyIncomeData} dailyData={dailyIncomeData} inr={inr} />
-        </div>
-        <div>
-          <ExpensePie data={expenseBreakdown} inr={inr} />
-        </div>
+      <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-3 xl:gap-6">
+        <div className="min-w-0 overflow-x-auto xl:col-span-2"><MonthlyChart data={monthlyIncomeData} dailyData={dailyIncomeData} inr={inr} /></div>
+        <div className="min-w-0 overflow-x-auto"><ExpensePie data={expenseBreakdown} inr={inr} /></div>
       </div>
-
-      {/* Recent work + quick actions */}
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-        <div className="xl:col-span-2">
-          <RecentWorkTable records={works} inr={inr} />
-        </div>
-        <div>
-          <QuickActions />
-        </div>
-      </div>
-    </div>
+    </main>
   );
 }
 
@@ -466,23 +356,23 @@ function KpiTile({ icon: Icon, label, value, tone = "emerald", onClick }) {
     <Wrapper
       type={onClick ? "button" : undefined}
       onClick={onClick}
-      className={`group flex items-center gap-4 rounded-3xl bg-white p-5 text-left shadow-sm ring-1 ring-stone-900/5 ${
+      className={`group relative flex min-w-0 flex-col items-start gap-2 rounded-2xl bg-white p-3 sm:flex-row sm:items-center sm:gap-3 sm:p-4 text-left shadow-sm ring-1 ring-stone-900/5 ${
         onClick
           ? "transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-stone-900/5"
           : ""
       }`}
     >
       <div
-        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${TONES[tone]}`}
+        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${TONES[tone]}`}
       >
-        <Icon size={22} />
+        <Icon size={18} />
       </div>
 
       <div className="min-w-0">
-        <p className="text-xs font-semibold uppercase tracking-wide text-stone-400">
+        <p className="text-xs font-medium text-stone-500">
           {label}
         </p>
-        <p className="mt-0.5 truncate text-xl font-extrabold tabular-nums text-stone-900">
+        <p className="mt-0.5 break-words text-lg sm:text-xl font-extrabold tabular-nums text-stone-900">
           {value}
         </p>
       </div>
@@ -490,54 +380,21 @@ function KpiTile({ icon: Icon, label, value, tone = "emerald", onClick }) {
       {onClick && (
         <ArrowRight
           size={16}
-          className="ml-auto shrink-0 text-stone-300 transition group-hover:translate-x-0.5 group-hover:text-emerald-600"
+          className="absolute right-3 top-3 shrink-0 text-stone-300 sm:static sm:ml-auto transition group-hover:translate-x-0.5 group-hover:text-emerald-600"
         />
       )}
     </Wrapper>
   );
 }
 
-function Sparkline({ values }) {
-  if (!values || values.length < 2) return null;
-
-  const w = 120;
-  const h = 44;
-  const max = Math.max(...values);
-  const min = Math.min(...values);
-  const range = max - min || 1;
-
-  const points = values.map((v, i) => {
-    const x = (i / (values.length - 1)) * w;
-    const y = h - 4 - ((v - min) / range) * (h - 8);
-    return [x, y];
-  });
-
-  const line = points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
-  const [lastX, lastY] = points[points.length - 1];
-
-  return (
-    <svg viewBox={`0 0 ${w} ${h}`} className="hidden h-11 w-28 sm:block" aria-hidden="true">
-      <polyline
-        points={line}
-        fill="none"
-        stroke="#6ee7b7"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx={lastX} cy={lastY} r="3.5" fill="#fff" />
-    </svg>
-  );
-}
-
 function DashboardSkeleton() {
   return (
     <div className="space-y-6">
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="h-64 animate-pulse rounded-[2rem] bg-emerald-900/10 lg:col-span-2" />
-        <div className="h-64 animate-pulse rounded-[2rem] bg-stone-200/70" />
+      <div className="grid gap-3 lg:grid-cols-3">
+        <div className="h-44 sm:h-56 animate-pulse rounded-[2rem] bg-emerald-900/10 lg:col-span-2" />
+        <div className="h-44 sm:h-56 animate-pulse rounded-[2rem] bg-stone-200/70" />
       </div>
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {Array.from({ length: 4 }).map((_, i) => (
           <div key={i} className="h-24 animate-pulse rounded-3xl bg-stone-200/70" />
         ))}

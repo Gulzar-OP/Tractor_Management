@@ -92,7 +92,7 @@ const STATUS_FILTERS = [
 ];
 
 const fieldCls =
-  "w-full rounded-2xl border border-stone-200 bg-stone-50 py-3 pl-11 pr-4 text-sm font-semibold text-stone-800 outline-none transition placeholder:font-normal placeholder:text-stone-400 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-100 disabled:opacity-60";
+  "w-full rounded-2xl border border-stone-200 bg-stone-50 py-3 pl-11 pr-4 text-base sm:text-sm font-semibold text-stone-800 outline-none transition placeholder:font-normal placeholder:text-stone-400 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-100 disabled:opacity-60";
 
 /* ------------------------------ page ------------------------------ */
 
@@ -152,9 +152,11 @@ export default function Drivers() {
 
   useEffect(() => {
     if (!showAddModal) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const onKey = (e) => e.key === "Escape" && closeModal();
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = previousOverflow; };
   }, [showAddModal, closeModal]);
 
   const handleAddDriver = async (e) => {
@@ -247,64 +249,23 @@ export default function Drivers() {
   /* ---------------- render ---------------- */
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8">
-      {/* Hero */}
-      <header className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-800 p-6 text-white shadow-2xl shadow-emerald-950/20 sm:p-8">
-        <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full border-[40px] border-white/5" />
-        <div className="pointer-events-none absolute -bottom-24 left-1/3 h-60 w-60 rounded-full bg-emerald-400/10 blur-3xl" />
-
-        <div className="relative grid gap-8 lg:grid-cols-5 lg:items-end">
-          <div className="lg:col-span-2">
-            <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-emerald-100 ring-1 ring-white/15">
-              <Truck size={13} />
-              Drivers
-            </div>
-            <p className="mt-5 text-5xl font-extrabold tabular-nums tracking-tight">
-              {loading ? "–" : stats.total}
-            </p>
-            <p className="mt-1 text-sm text-emerald-100/80">
-              driver{stats.total === 1 ? "" : "s"} working under you, with their work and
-              earnings summary
-            </p>
-
-            <div className="mt-6 flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => setShowAddModal(true)}
-                className="inline-flex items-center gap-2 rounded-2xl bg-white px-5 py-3 text-sm font-extrabold text-emerald-800 shadow-xl shadow-black/20 transition hover:bg-emerald-50 active:scale-[0.98]"
-              >
-                <Plus size={18} />
-                Add Driver
-              </button>
-              <button
-                type="button"
-                onClick={fetchDrivers}
-                disabled={loading}
-                aria-label="Refresh drivers"
-                className="inline-flex items-center gap-2 rounded-2xl bg-white/10 px-4 py-3 text-sm font-bold ring-1 ring-white/20 backdrop-blur transition hover:bg-white/20 disabled:opacity-50"
-              >
-                <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
-              </button>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3 lg:col-span-3">
-            <HeroChip icon={BadgeCheck} label="Active" value={loading ? "–" : stats.active} />
-            <HeroChip icon={ClipboardList} label="Total works" value={loading ? "–" : stats.works} />
-            <HeroChip
-              icon={IndianRupee}
-              label="Amount collected"
-              value={loading ? "–" : inr(stats.collected)}
-            />
-            <HeroChip
-              icon={Wallet}
-              label="Total due"
-              value={loading ? "–" : inr(stats.due)}
-              valueCls="text-rose-200"
-            />
-          </div>
+    <div className="mx-auto w-full max-w-7xl space-y-4 p-3 sm:p-5 lg:p-6">
+      <header className="flex items-center justify-between gap-2">
+        <div className="min-w-0"><h1 className="text-xl font-extrabold text-slate-900 sm:text-2xl">Drivers</h1><p className="text-xs text-slate-500">Manage your tractor team</p></div>
+        <div className="flex shrink-0 gap-2">
+          <button type="button" onClick={fetchDrivers} disabled={loading} aria-label="Refresh drivers" className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 disabled:opacity-50"><RefreshCw size={17} className={loading ? "animate-spin" : ""}/></button>
+          <button type="button" onClick={() => setShowAddModal(true)} className="flex min-h-11 items-center gap-1.5 rounded-xl bg-emerald-600 px-3 text-xs font-bold text-white hover:bg-emerald-700"><Plus size={17}/> Add Driver</button>
         </div>
       </header>
+      <section className="rounded-2xl bg-gradient-to-br from-emerald-950 to-emerald-800 p-4 text-white sm:p-5" aria-busy={loading}>
+        <div className="flex items-center justify-between gap-3"><div><p className="text-xs text-emerald-200">Total drivers</p><p className="mt-1 text-3xl font-extrabold tabular-nums">{loading ? <span className="block h-9 w-16 animate-pulse rounded-lg bg-white/20"/> : stats.total}</p></div><div className="rounded-xl bg-white/10 p-3"><Users size={24}/></div></div>
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <HeroChip icon={BadgeCheck} label="Active" value={stats.active} loading={loading}/>
+          <HeroChip icon={ClipboardList} label="Total works" value={stats.works} loading={loading}/>
+          <HeroChip icon={IndianRupee} label="Collected" value={inr(stats.collected)} loading={loading}/>
+          <HeroChip icon={Wallet} label="Total due" value={inr(stats.due)} valueCls="text-rose-200" loading={loading}/>
+        </div>
+      </section>
 
       {/* Toolbar */}
       <section className="space-y-3 rounded-3xl bg-white p-3 shadow-sm ring-1 ring-stone-900/5 sm:p-4">
@@ -317,7 +278,7 @@ export default function Drivers() {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by name, email, phone, vehicle or village"
+            placeholder="Search drivers..."
             className={`${fieldCls} pr-10`}
           />
           {search && (
@@ -331,7 +292,7 @@ export default function Drivers() {
           )}
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex gap-2 overflow-x-auto">
           {STATUS_FILTERS.map((f) => {
             const active = statusFilter === f.id;
             return (
@@ -339,7 +300,7 @@ export default function Drivers() {
                 key={f.id}
                 type="button"
                 onClick={() => setStatusFilter(f.id)}
-                className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold transition ${
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition ${
                   active
                     ? "bg-emerald-600 text-white shadow-md shadow-emerald-600/25"
                     : "bg-stone-100 text-stone-600 hover:bg-emerald-50 hover:text-emerald-700"
@@ -361,9 +322,9 @@ export default function Drivers() {
 
       {/* List */}
       {loading ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
           {[0, 1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="h-72 animate-pulse rounded-3xl bg-stone-200/70" />
+            <DriverCardSkeleton key={i} />
           ))}
         </div>
       ) : error ? (
@@ -414,7 +375,7 @@ export default function Drivers() {
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
           {filteredDrivers.map((driver) => {
             const active = isDriverActive(driver);
             const due = driverDue(driver);
@@ -427,18 +388,18 @@ export default function Drivers() {
                 tabIndex={0}
                 onClick={open}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
+                  if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
                     e.preventDefault();
                     open();
                   }
                 }}
-                className="group flex cursor-pointer flex-col justify-between rounded-3xl bg-white p-5 shadow-sm ring-1 ring-stone-900/5 transition hover:-translate-y-0.5 hover:shadow-xl hover:shadow-stone-900/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-500"
+                className="group flex cursor-pointer flex-col justify-between rounded-2xl bg-white p-3.5 sm:p-4 shadow-sm ring-1 ring-stone-900/5 transition hover:-translate-y-0.5 hover:shadow-xl hover:shadow-stone-900/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-500"
               >
                 <div>
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-3">
                       <div
-                        className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${avatarTheme(
+                        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${avatarTheme(
                           driver.name
                         )} text-base font-bold text-white shadow-md ring-2 ring-white`}
                       >
@@ -475,7 +436,7 @@ export default function Drivers() {
                     </span>
                   </div>
 
-                  <div className="mt-4 space-y-1.5 text-sm">
+                  <div className="mt-3 space-y-1 text-xs">
                     {driver.phone && <ContactRow icon={Phone}>{driver.phone}</ContactRow>}
                     {driver.email && <ContactRow icon={Mail}>{driver.email}</ContactRow>}
                     {driver.village && <ContactRow icon={MapPin}>{driver.village}</ContactRow>}
@@ -514,7 +475,7 @@ export default function Drivers() {
       {/* Add driver modal */}
       {showAddModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-stone-900/50 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-stone-900/50 p-0 backdrop-blur-sm sm:items-center sm:p-4"
           onMouseDown={(e) => {
             // mousedown (not click): dragging a text selection out of an input
             // must not close the modal and lose the form
@@ -522,15 +483,15 @@ export default function Drivers() {
           }}
         >
           <div
-            className="my-auto w-full max-w-md overflow-hidden rounded-[2rem] bg-white shadow-2xl"
+            className="w-full max-w-md max-h-[94dvh] overflow-y-auto rounded-t-3xl bg-white shadow-2xl sm:rounded-2xl"
             role="dialog"
             aria-modal="true"
           >
-            <div className="relative overflow-hidden bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-800 px-6 py-6 text-white">
+            <div className="sticky top-0 z-10 overflow-hidden bg-emerald-900 px-4 py-3 text-white sm:px-5">
               <div className="pointer-events-none absolute -right-10 -top-12 h-36 w-36 rounded-full border-[28px] border-white/5" />
               <div className="relative flex items-start justify-between">
                 <div>
-                  <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10 ring-1 ring-white/20">
+                  <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-2xl bg-white/10 ring-1 ring-white/20">
                     <Users size={22} />
                   </div>
                   <h2 className="text-xl font-extrabold">Add New Driver</h2>
@@ -547,7 +508,7 @@ export default function Drivers() {
               </div>
             </div>
 
-            <form onSubmit={handleAddDriver} className="space-y-4 p-6">
+            <form onSubmit={handleAddDriver} className="space-y-3 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-5">
               <FormField label="Driver name" required icon={User}>
                 <input
                   type="text"
@@ -691,21 +652,21 @@ export default function Drivers() {
 
 /* ------------------------------ parts ------------------------------ */
 
-function HeroChip({ icon: Icon, label, value, valueCls = "" }) {
+function HeroChip({ icon: Icon, label, value, valueCls = "", loading = false }) {
   return (
-    <div className="rounded-2xl bg-white/10 px-4 py-3.5 ring-1 ring-white/15 backdrop-blur">
+    <div className="min-w-0 rounded-xl bg-white/10 px-3 py-2.5 ring-1 ring-white/15 backdrop-blur">
       <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-emerald-100/70">
         <Icon size={12} />
         {label}
       </p>
-      <p className={`mt-1 truncate text-lg font-extrabold tabular-nums ${valueCls}`}>{value}</p>
+      <p className={`mt-1 break-all text-base font-extrabold tabular-nums ${valueCls}`}>{loading ? <span className="block h-5 w-16 max-w-full animate-pulse rounded bg-white/20"/> : value}</p>
     </div>
   );
 }
 
 function ContactRow({ icon: Icon, children }) {
   return (
-    <div className="flex items-center gap-2.5 rounded-xl bg-stone-50 px-3 py-2">
+    <div className="flex items-center gap-2.5 rounded-lg bg-stone-50 px-2.5 py-1.5">
       <Icon size={14} className="shrink-0 text-emerald-600" />
       <span className="truncate text-stone-700">{children}</span>
     </div>
@@ -714,9 +675,9 @@ function ContactRow({ icon: Icon, children }) {
 
 function StatBox({ label, value, cls = "text-stone-900" }) {
   return (
-    <div className="rounded-2xl bg-stone-50 px-2 py-2.5 text-center">
+    <div className="min-w-0 rounded-xl bg-stone-50 px-1.5 py-2 text-center">
       <p className="text-[10px] font-bold uppercase tracking-wide text-stone-400">{label}</p>
-      <p className={`mt-0.5 truncate text-sm font-extrabold tabular-nums ${cls}`}>{value}</p>
+      <p className={`mt-0.5 break-all text-xs sm:text-sm font-extrabold tabular-nums ${cls}`}>{value}</p>
     </div>
   );
 }
@@ -742,4 +703,12 @@ function FormField({ label, icon: Icon, required, optional, children }) {
       </div>
     </label>
   );
+}
+export function DriverCardSkeleton() {
+  return <div role="status" aria-label="Loading driver" className="motion-safe:animate-pulse rounded-2xl bg-white p-3.5 ring-1 ring-slate-200 sm:p-4">
+    <div className="flex items-center gap-3"><div className="h-11 w-11 shrink-0 rounded-xl bg-emerald-100"/><div className="flex-1 space-y-2"><div className="h-4 w-3/4 rounded bg-slate-200"/><div className="h-3 w-1/2 rounded bg-slate-100"/></div><div className="h-5 w-14 rounded-full bg-emerald-50"/></div>
+    <div className="mt-3 space-y-1">{[0,1,2].map(i => <div key={i} className="flex h-7 items-center gap-2 rounded-lg bg-slate-50 px-2"><div className="h-3 w-3 rounded bg-slate-200"/><div className="h-2.5 w-2/3 rounded bg-slate-200"/></div>)}</div>
+    <div className="mt-4 grid grid-cols-3 gap-2">{[0,1,2].map(i => <div key={i} className="space-y-2 rounded-xl bg-slate-50 p-2"><div className="mx-auto h-2 w-9 rounded bg-slate-200"/><div className="mx-auto h-4 w-12 max-w-full rounded bg-slate-200"/></div>)}</div>
+    <div className="mt-4 flex justify-between border-t border-slate-100 pt-3"><div className="h-3 w-24 rounded bg-slate-100"/><div className="h-3 w-12 rounded bg-emerald-100"/></div>
+  </div>;
 }

@@ -1,7 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
 import PageHeader from "../../components/UI/PageHeader";
-import Card from "../../components/UI/Card";
-import PrimaryButton from "../../components/UI/PrimaryButton";
 import { FARMERS, WORKTYPES, WORKRATESDEFAULT, inr } from "../../data/mockData";
 import { Play, Pause, RotateCcw, Save, Circle } from "lucide-react";
 
@@ -45,18 +43,6 @@ export default function StartWork() {
     }
     return () => clearInterval(timer);
   }, [isRunning]);
-  // useEffect(() =>{
-  //   const fetchData = async() =>{
-  //     try{
-  //       const res = await fetch(`/api/works/${workId}`);
-  //       const data = await res.json();
-  //       setWork(data);
-  //     }catch(err){
-  //       console.error(err);
-  //     }
-  //   }
-  //   fetchData();
-  // }, [])
   function handleSave(e) {
     e.preventDefault();
     setSaved(true);
@@ -73,177 +59,45 @@ export default function StartWork() {
   }
 
   const actionLabel = isRunning ? "Pause" : elapsed > 0 ? "Resume" : "Start";
-    const ActionIcon = isRunning ? Pause : Play;
+  const ActionIcon = isRunning ? Pause : Play;
 
+  const fieldClass = "block w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-base outline-none focus:ring-2 focus:ring-emerald-500";
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Start Work"
-        subtitle="Track live work time with a stopwatch"
-      />
-
-      <Card className="p-4 sm:p-6 max-w-6xl mx-auto bg-gradient-to-br from-white via-slate-50 to-green-50/40">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-1 space-y-5">
-            <div className="p-4 rounded-3xl bg-white border border-slate-100 shadow-sm">
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Today</p>
-              <p className="mt-1 text-sm font-medium text-slate-700">{getToday()}</p>
-            </div>
-
-            <form onSubmit={handleSave} className="space-y-5">
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1.5">Farmer</label>
-                <select
-                  value={farmerId}
-                  onChange={(e) => setFarmerId(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 bg-white text-sm outline-none focus:ring-2 focus:ring-green-500"
-                >
-                  {FARMERS.map(f => (
-                    <option key={f.id} value={f.id}>
-                      {f.name} - {f.village}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1.5">Work Type</label>
-                <select
-                  value={type}
-                  onChange={(e) => setType(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 bg-white text-sm outline-none focus:ring-2 focus:ring-green-500"
-                >
-                  {WORKTYPES.map(t => <option key={t} value={t}>{t}</option>)}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1.5">Date</label>
-                <input
-                  type="date"
-                  value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 bg-white text-sm outline-none focus:ring-2 focus:ring-green-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1.5">Notes</label>
-                <textarea
-                  rows={4}
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Optional notes..."
-                  className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 bg-white text-sm outline-none focus:ring-2 focus:ring-green-500"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3 pt-1">
-                <button
-                  type="button"
-                  onClick={handleStartPauseResume}
-                  className={`inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl font-semibold text-sm transition-all duration-200 shadow-sm ${
-                    isRunning
-                      ? "bg-amber-500 text-white hover:bg-amber-600"
-                      : "bg-green-600 text-white hover:bg-green-700"
-                  }`}
-                >
-                  <ActionIcon size={16} />
-                  {actionLabel}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleReset}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl font-semibold text-sm bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition-all duration-200"
-                >
-                  <RotateCcw size={16} />
-                  Reset
-                </button>
-              </div>
-
-              <PrimaryButton type="submit" icon={Save} className="w-full justify-center">
-                Save Work
-              </PrimaryButton>
-            </form>
+    <div className="mx-auto w-full min-w-0 max-w-6xl space-y-4 p-2 sm:p-4">
+      <PageHeader title="Start Work" subtitle="Track your tractor work in real time" />
+      <div className="grid min-w-0 grid-cols-1 items-start gap-4 xl:grid-cols-5">
+        <section className="min-w-0 rounded-2xl bg-emerald-950 p-3 text-white sm:p-6 xl:col-span-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <span className="text-emerald-100">Live stopwatch</span>
+            <span className="flex items-center gap-2 text-xs text-emerald-200"><Circle size={10} className={isRunning ? "motion-safe:animate-pulse fill-emerald-400 text-emerald-400" : "text-slate-400"}/>{isRunning ? "Running" : elapsed > 0 ? "Paused" : "Ready"}</span>
           </div>
-
-          <div className="lg:col-span-2 flex items-center justify-center">
-            <div className="w-full min-h-[460px] rounded-[2rem] bg-slate-950 text-white relative overflow-hidden shadow-2xl border border-slate-800">
-              <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(34,197,94,0.20),transparent_55%)]" />
-              <div className="absolute top-6 left-6 flex items-center gap-2 text-xs text-green-300">
-                <Circle size={10} className={isRunning ? "animate-pulse fill-green-400 text-green-400" : "text-slate-500"} />
-                {isRunning ? "Running" : elapsed > 0 ? "Paused" : "Ready"}
-              </div>
-
-              <div className="relative z-10 flex flex-col items-center justify-center min-h-[460px] px-6 text-center">
-                <p className="text-sm text-slate-400 mb-3">Stopwatch</p>
-
-                <div className="relative w-72 h-72 sm:w-80 sm:h-80 rounded-full flex items-center justify-center">
-                  <div className="absolute inset-0 rounded-full border border-white/10 bg-white/5 backdrop-blur-md" />
-                  <div className="absolute inset-6 rounded-full border border-white/10" />
-                  <div className="absolute inset-10 rounded-full bg-gradient-to-b from-white/5 to-white/0" />
-
-                  <div className="relative z-10">
-                    <div className="text-4xl sm:text-6xl font-bold tracking-tight">
-                      {formatTime(elapsed)}
-                    </div>
-                    <p className="mt-3 text-sm text-slate-400">
-                      Rate ₹{rate}/hour • Amount{" "}
-                      <span className="font-semibold text-green-400">{inr(amount)}</span>
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-center gap-3 mt-8">
-                  <button
-                    type="button"
-                    onClick={handleStartPauseResume}
-                    className={`inline-flex items-center gap-2 px-5 py-3 rounded-2xl font-semibold text-sm transition-all duration-200 ${
-                      isRunning
-                        ? "bg-amber-500 text-white hover:bg-amber-600"
-                        : "bg-green-600 text-white hover:bg-green-700"
-                    }`}
-                  >
-                    <ActionIcon size={16} />
-                    {actionLabel}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleReset}
-                    className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl font-semibold text-sm bg-white/10 text-white border border-white/15 hover:bg-white/15 transition-all duration-200"
-                  >
-                    <RotateCcw size={16} />
-                    Reset
-                  </button>
-                </div>
-
-                <div className="mt-8 grid grid-cols-3 gap-3 w-full max-w-md">
-                  <div className="rounded-2xl bg-white/5 border border-white/10 p-4">
-                    <p className="text-xs text-slate-400">Farmer</p>
-                    <p className="mt-1 text-sm font-semibold text-white">{farmer?.name || "-"}</p>
-                  </div>
-                  <div className="rounded-2xl bg-white/5 border border-white/10 p-4">
-                    <p className="text-xs text-slate-400">Work Type</p>
-                    <p className="mt-1 text-sm font-semibold text-white">{type}</p>
-                  </div>
-                  <div className="rounded-2xl bg-white/5 border border-white/10 p-4">
-                    <p className="text-xs text-slate-400">Date</p>
-                    <p className="mt-1 text-sm font-semibold text-white">{date}</p>
-                  </div>
-                </div>
-              </div>
-            </div>
+          <div className="mx-auto my-5 flex aspect-square w-full max-w-[240px] min-w-0 flex-col items-center justify-center rounded-full border-4 border-emerald-400/70 bg-white/5 p-2 text-center sm:max-w-[280px]">
+            <p className="text-xs text-emerald-200">ELAPSED TIME</p>
+            <p className="max-w-full break-all text-[clamp(1.4rem,7vw,3rem)] font-bold tracking-tight tabular-nums">{formatTime(elapsed)}</p>
+            <p className="text-xs text-emerald-200">Hours : Min : Sec</p>
           </div>
-        </div>
-      </Card>
-
-      {saved && (
-        <div className="fixed bottom-8 right-8 bg-slate-900 text-white px-4 py-2 rounded-xl shadow-lg">
-          Work saved successfully
-        </div>
-      )}
+          <div className="grid grid-cols-2 gap-2">
+            {[{label:"Hourly rate",value:inr(rate)},{label:"Live amount",value:inr(amount)}].map(item => <div key={item.label} className="min-w-0 rounded-xl bg-white/10 p-3"><p className="text-xs text-emerald-200">{item.label}</p><p className="mt-1 break-all text-lg font-bold tabular-nums">{item.value}</p></div>)}
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <button type="button" onClick={handleStartPauseResume} className={`flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-xl px-2 text-sm font-bold ${isRunning ? "bg-amber-500" : "bg-emerald-600"}`}><ActionIcon size={18} className="shrink-0"/>{actionLabel}</button>
+            <button type="button" onClick={handleReset} className="flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-xl bg-white/10 px-2 text-sm font-bold"><RotateCcw size={18} className="shrink-0"/>Reset</button>
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
+            <div className="min-w-0 rounded-xl bg-white/5 p-2"><p className="text-xs text-emerald-200">Farmer</p><p className="break-words">{farmer?.name || "-"}</p></div>
+            <div className="min-w-0 rounded-xl bg-white/5 p-2"><p className="text-xs text-emerald-200">Work type</p><p className="break-words">{type}</p></div>
+          </div>
+        </section>
+        <form onSubmit={handleSave} className="min-w-0 space-y-4 rounded-2xl border border-slate-100 bg-white p-3 sm:p-5 xl:col-span-2">
+          <div><h2 className="font-bold text-slate-900">Work details</h2><p className="text-xs text-slate-500">{getToday()}</p></div>
+          <label className="block min-w-0 space-y-1 text-sm font-medium">Farmer<select className={fieldClass} value={farmerId} onChange={e=>setFarmerId(e.target.value)}>{FARMERS.map(f=><option key={f.id} value={f.id}>{f.name} - {f.village}</option>)}</select></label>
+          <label className="block min-w-0 space-y-1 text-sm font-medium">Work type<select className={fieldClass} value={type} onChange={e=>setType(e.target.value)}>{WORKTYPES.map(t=><option key={t} value={t}>{t}</option>)}</select></label>
+          <label className="block min-w-0 space-y-1 text-sm font-medium">Work date<input className={fieldClass} type="date" value={date} onChange={e=>setDate(e.target.value)}/></label>
+          <label className="block min-w-0 space-y-1 text-sm font-medium">Notes (optional)<textarea className={`${fieldClass} resize-y`} rows={3} value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Enter notes..."/></label>
+          <button type="submit" className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-3 text-sm font-bold text-white"><Save size={18}/>Save Work</button>
+          {saved && <p role="status" className="break-words rounded-xl bg-amber-50 p-3 text-sm text-amber-800">Demo only: no work record was saved to the backend.</p>}
+        </form>
+      </div>
     </div>
   );
 }
